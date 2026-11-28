@@ -36,7 +36,8 @@ The scorer reads only active findings. It credits an expected item when one find
 
 ## Known limits
 
-- NodeGoat and TerraGoat name their flaws in code comments ("Insecure use of eval()", "bucket is not encrypted"). They measure whether the skill reports and ranks what it reads, more than discovery.
+- NodeGoat and TerraGoat name their flaws in code comments ("Insecure use of eval()", "bucket is not encrypted"). The runner deletes those comments, with NodeGoat's commented-out fixes, before the first commit. Runs before 2026-11-27 kept them and measure whether the skill reports and ranks what it reads, more than discovery. Names in the code (`eval`, `publicly_accessible`) still point at some flaws.
+- When the published answer names files, the scorer marks `loc` a keyword match on a finding that cites none of them. Such a match usually credits another flaw: judge it by hand.
 - The expected lists are the documented flaws. A finding outside them can be right: Juice Shop alone has over 100 challenges, and the scorer lists 14 that sit in `routes/`.
 - TerraGoat keys are the AWS documentation example (`AKIAIOSFODNN7EXAMPLE`). The calibration in `criteria.md` rates a placeholder-looking secret as real unless the repository proves it inert; a report that cites the AWS example and lowers the rating is also right.
 - The W3C pages are fetched live, not pinned. They have not changed since 2012.

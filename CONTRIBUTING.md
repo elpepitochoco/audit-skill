@@ -4,7 +4,7 @@
 
 - `.agents/skills/audit/` is the skill, the only folder users install. `SKILL.md` is the entry point, `references/` holds the rules it loads, `scripts/` the optional Node.js helpers.
 - `tests/` checks the scripts and the example reports. `examples/` holds complete reports that pass the checker.
-- `acceptance/` is the benchmark: test cases with planted defects ([README](acceptance/README.md)), the fictional projects they audit, `run.sh` to run a case with an agent, a scorer, and the results so far ([RESULTS.md](acceptance/RESULTS.md)). Run reports are not published.
+- `acceptance/` is the benchmark: test cases with planted defects ([README](acceptance/README.md)), the fictional projects they audit, `run.sh` to run a case with an agent, a scorer, and the results so far ([RESULTS.md](acceptance/RESULTS.md)). The raw reports behind those results are in `acceptance/runs/`; `archive-format.test.js` checks that the checker still judges them as recorded in `archive-format-rejections.txt`.
 
 ## Rules for changes
 

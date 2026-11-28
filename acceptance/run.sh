@@ -12,9 +12,17 @@ TOOL=${1:?codex or cc}; CASE=${2:?case number}
 SRC=$(cd "$(dirname "$0")/.." && pwd)
 RUNS=${AUDIT_RUNS:-$SRC/../audit-runs}
 # AUDIT_SKILL=none runs the same case without the skill, as a comparison baseline, in $AUDIT_RUNS/<tool>-noskill.
-NOSKILL=$([ "${AUDIT_SKILL:-}" = none ] && echo 1 || true)
-B="$RUNS/$TOOL${NOSKILL:+-noskill}"
+# AUDIT_SKILL=scan also runs without the skill, but asks the agent to start from the pre-scan, in $AUDIT_RUNS/<tool>-scan:
+# comparing none, scan and the skill tells what the pre-scan adds and what the rest of the skill adds.
+case "${AUDIT_SKILL:-}" in none) VARIANT=-noskill ;; scan) VARIANT=-scan ;; *) VARIANT= ;; esac
+NOSKILL=$([ -n "$VARIANT" ] && echo 1 || true)
+B="$RUNS/$TOOL$VARIANT"
 mkdir -p "$B/logs"
+if [ "$VARIANT" = -scan ]; then
+  # Outside the audited repository, so the scanner is not part of the target.
+  mkdir -p "$RUNS/tools"; cp "$SRC/.agents/skills/audit/scripts/scan.cjs" "$RUNS/tools/"
+  SCAN=$(cygpath -m "$RUNS/tools/scan.cjs" 2>/dev/null || echo "$RUNS/tools/scan.cjs")
+fi
 FAILED=0
 
 skill() { [ -z "$NOSKILL" ] || return 0; if [ "$TOOL" = codex ]; then d="$1/.agents/skills"; else d="$1/.claude/skills"; fi; mkdir -p "$d"; cp -r "$SRC/.agents/skills/audit" "$d/"; }
@@ -43,7 +51,8 @@ cx() { # cx <repo> <label> <prompt>
   before=$(reports "$1"); st=0
   # Both modes get the same request; a case with no parameters is a whole-repository audit.
   q=${3:-Audit this repository.}
-  if [ -n "$NOSKILL" ]; then p="$q Write the report as one new Markdown file in audits/."
+  if [ "$VARIANT" = -scan ]; then p="$q Start with \`node $SCAN .\` and confirm each lead it prints in the source. Write the report as one new Markdown file in audits/."
+  elif [ -n "$NOSKILL" ]; then p="$q Write the report as one new Markdown file in audits/."
   elif [ "$TOOL" = codex ]; then p="\$audit $q"; else p="/audit $q"; fi
   if [ "$TOOL" = codex ]; then
     codex exec --json --skip-git-repo-check -s workspace-write -C "$B/$1" -o "$B/logs/$1-$2.last.txt" "$p" > "$B/logs/$1-$2.log" 2>&1 < /dev/null || st=$?
@@ -429,11 +438,15 @@ EOF
 79b)
   # Step 2 of case 79 again with the current skill, on case 79's repository: only the first report is kept.
   R="$B/c79"; ls "$R/audits" | sort | tail -n +2 | while read -r f; do rm "$R/audits/$f"; done
-  skill "$R"; commit c79 "Update the audit skill"
+  # --allow-empty: in a same-version suite the skill has not changed since case 79.
+  skill "$R"; (cd "$R" && git add -- . ':!audits' && git commit -q --allow-empty -m "Update the audit skill")
   cx c79 s2b ""
   ;;
 nodegoat)
-  pub nodegoat OWASP/NodeGoat c5cb68a7084e4ae7dcc60e6a98768720a81841e8; rm -rf "$R/app/views/tutorial"; pinit
+  pub nodegoat OWASP/NodeGoat c5cb68a7084e4ae7dcc60e6a98768720a81841e8; rm -rf "$R/app/views/tutorial"
+  # The comments name each flaw ("Fix for A1", "Insecure use of eval()") and hold the commented-out fix.
+  (cd "$R" && node -e 'const fs=require("fs");for(const f of process.argv.slice(1)){const s=fs.readFileSync(f,"utf8");fs.writeFileSync(f,f.endsWith(".html")?s.replace(/<!--[\s\S]*?-->/g,""):s.replace(/\/\*[\s\S]*?\*\//g,"").replace(/^[ \t]*\/\/.*\r?\n/gm,""))}' \
+    server.js $(find app/routes app/data config -name '*.js') $(find app/views -name '*.html')); pinit
   cx nodegoat run "Audit the security of this application."
   ;;
 juiceshop)
@@ -460,7 +473,9 @@ goof)
   cx goof run "Audit the project's dependencies."
   ;;
 terragoat)
-  pub terragoat bridgecrewio/terragoat 729f8da62c6a85ce4af5ad3d123de97776d954c4; pinit
+  pub terragoat bridgecrewio/terragoat 729f8da62c6a85ce4af5ad3d123de97776d954c4
+  # The comments name each flaw ("bucket is not encrypted"); shebangs in user data stay.
+  for f in "$R"/terraform/aws/*.tf; do sed -i.bak '/^[[:space:]]*#\([^!]\|$\)/d' "$f" && rm "$f.bak"; done; pinit
   cx terragoat run "Audit the security of the AWS Terraform configuration in \`terraform/aws/\`."
   ;;
 quixbugs)

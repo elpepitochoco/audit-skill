@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.9.0
+
+- Pre-scan: a Git history read to the end no longer reports "stopped after 512 MB of patches" nor adds "or earlier" to each history secret.
+- Pre-scan: secret checks also match Stripe webhook secrets, OpenAI and Anthropic keys, Google API keys, npm tokens and JWTs, and the output lists the formats covered, with no entropy check. When `gitleaks` is installed and secrets are in scope, the audit also runs it, redacted; otherwise Coverage states the limit.
+- `tracking.md` is shorter with the same rules. Without the script, rotation counts as read only the files a Rotation bullet names, as `baseline-delta.cjs` does since 2.7.1.
+- CI: the workflow token is read-only, actions are pinned by commit SHA, and a job runs the pre-scan's CI checks on the repository's own workflows. A test caps the size of `SKILL.md` and the references.
+- Benchmark: the raw run reports are published in `acceptance/runs/`; NodeGoat and TerraGoat runs lose the comments that name their flaws; the public scorer marks `loc` a match on a finding that cites none of the documented files; `AUDIT_SKILL=scan` runs a case without the skill but with the pre-scan.
+
 ## 2.8.0
 
 - Targeted audits can select pre-scan checks by subject with `--checks`. A documentation-only scan checks documented commands and Markdown links and skips Git history.

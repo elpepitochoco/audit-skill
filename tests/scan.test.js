@@ -58,6 +58,7 @@ test('reports leads with masked secrets, including history-only ones', (t) => {
   assert.doesNotMatch(out, /users\.js:\d/, 'environment lookups are not secrets');
   assert.ok(!out.includes(historyKey) && !out.includes(treeKey), 'secret values stay masked');
   assert.doesNotMatch(out, /audits\/|\.claude/);
+  assert.doesNotMatch(out, /or earlier|stopped after|Note:/, 'a history read to the end is not reported as truncated');
 });
 
 test('limits the scan to path prefixes and works outside Git', (t) => {
@@ -206,7 +207,7 @@ test('does not read through a parent folder that links outside the target', (t) 
   const result = run(root, '.');
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /conf\/keys\.txt \(a parent folder links outside the target\)/);
-  assert.doesNotMatch(result.stdout, /GitHub token/);
+  assert.doesNotMatch(result.stdout, /GitHub token \(/);
 });
 
 test('masks every secret on a line and names the files behind a truncated section', (t) => {
@@ -222,6 +223,26 @@ test('masks every secret on a line and names the files behind a truncated sectio
   for (const value of [treeKey, second, historyKey]) assert.ok(!result.stdout.includes(value), 'no secret is printed');
   assert.match(result.stdout, /^- many\.js:1 GitHub token[\s\S]*^- many\.js:1 GitHub token[\s\S]*^- many\.js:1 API key/m);
   assert.match(result.stdout, /^- … 8 more, in more\.js \(8\): read those files, or rerun with narrower path prefixes$/m);
+});
+
+test('finds common token formats, masked, and leaves look-alikes alone', () => {
+  const { findSecrets } = require(script);
+  const b64 = (n) => 'aB3dE6gH9k'.repeat(10).slice(0, n);
+  const cases = [
+    [`whsec_${b64(32)}`, 'webhook secret', 'whsec_…, 38 chars'],
+    [`sk-ant-api03-${b64(40)}`, 'AI API key', 'sk-ant-…, 53 chars'],
+    [`sk-proj-${b64(40)}`, 'AI API key', 'sk-proj-…, 48 chars'],
+    [`sk-${b64(48)}`, 'AI API key', 'sk-…, 51 chars'],
+    [`AIza${b64(35)}`, 'Google API key', 'AIza…, 39 chars'],
+    [`npm_${b64(36)}`, 'npm token', 'npm_…, 40 chars'],
+    [`eyJ${b64(20)}.eyJ${b64(30)}.${b64(43)}`, 'JWT', 'eyJ…, 101 chars'],
+  ];
+  for (const [value, type, masked] of cases) {
+    assert.deepEqual(findSecrets(`x = ${value}`).map((h) => [h.type, h.masked]), [[type, masked]], type);
+  }
+  for (const safe of ['sk-learn is a library', 'AIza short', 'npm_config_cache', 'eyJhbGciOi.notajwt']) {
+    assert.deepEqual(findSecrets(safe), [], safe);
+  }
 });
 
 test('stops reading the history at its byte limit and says so', async (t) => {
