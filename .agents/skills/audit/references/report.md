@@ -42,6 +42,7 @@ Use these section headings verbatim: Summary, Findings, Planned later, Changes s
 - **Observed** what you saw, with a precise locator: [path:line](../path#Lline), section, screen, or check output.
 - **Impact** consequence if unchanged.
 - **Correction** proposed fix, when justified.
+- **References** for a Security finding, the closest CWE IDs and OWASP Top 10 category, for example `CWE-639, OWASP A01:2021`.
 ```
 
 - IDs are stable across runs: one short uppercase word for the scope and a two-digit number (`GEN-01`, `USR-03`). A new finding takes the next unused number in the compatible history; never reuse an ID for a different problem.

@@ -11,6 +11,10 @@ const { findings, sections } = require('./baseline-delta.cjs');
 const LEVELS = { Critical: 'error', High: 'error', Medium: 'warning', Low: 'note', Informational: 'note' };
 const SEVERITY = { Critical: '9.5', High: '8.0', Medium: '5.0', Low: '2.0', Informational: '0.0' };
 
+// CWE IDs from the optional References bullet, as the external/cwe tags GitHub code scanning reads.
+const cweTags = (body) => [...new Set([...(/^- \*\*References\*\*.*$/m.exec(body)?.[0] ?? '').matchAll(/\bCWE-(\d+)\b/gi)]
+  .map((m) => `external/cwe/cwe-${m[1]}`))];
+
 const ruleId = (pair = '') => pair.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'finding';
 
 // The first evidence link from audits/ (../path#L12) or backticked locator (`path:12`), in the Observed
@@ -41,14 +45,17 @@ function toSarif(text, reportUri = 'audits/report.md') {
   const rules = new Map();
   const results = entries.map((f) => {
     const id = ruleId(f.pair);
-    if (!rules.has(id)) rules.set(id, { id, name: f.pair, shortDescription: { text: f.pair } });
+    if (!rules.has(id)) rules.set(id, { id, name: f.pair, shortDescription: { text: f.pair }, properties: { tags: f.pair.startsWith('Security /') ? ['security'] : [] } });
+    const tags = cweTags(f.body);
+    const rule = rules.get(id);
+    rule.properties.tags = [...new Set([...rule.properties.tags, ...tags])];
     const result = {
       ruleId: id,
       level: LEVELS[f.priority] ?? 'note',
       message: { text: `${f.id}: ${f.title ?? f.pair}` },
       locations: location(f, text, reportUri),
       partialFingerprints: { auditFindingId: f.id },
-      properties: { priority: f.priority, certainty: f.certainty, status: f.status, 'security-severity': SEVERITY[f.priority] },
+      properties: { priority: f.priority, certainty: f.certainty, status: f.status, 'security-severity': SEVERITY[f.priority], ...(tags.length ? { tags } : {}) },
     };
     if (f.planned) result.suppressions = [{ kind: 'external', justification: 'Planned later by an explicit decision recorded in the report.' }];
     return result;

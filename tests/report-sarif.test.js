@@ -68,6 +68,17 @@ test('converts active and planned findings to SARIF results with locations', () 
   assert.deepEqual(run.tool.driver.rules.map((r) => r.id).sort(), ['quality-code-quality', 'security-input-validation', 'security-secrets-and-sensitive-data']);
 });
 
+test('carries CWE IDs from the References bullet as code scanning tags', () => {
+  const text = report.replace('holds `pk_prod_…`.', 'holds `pk_prod_…`.\n- **References** CWE-798, OWASP A07:2021; see also cwe-312.');
+  const [run] = toSarif(text).runs;
+  const [key, carried] = run.results;
+  assert.deepEqual(key.properties.tags, ['external/cwe/cwe-798', 'external/cwe/cwe-312']);
+  assert.equal(carried.properties.tags, undefined);
+  const rule = run.tool.driver.rules.find((r) => r.id === key.ruleId);
+  assert.deepEqual(rule.properties.tags, ['security', 'external/cwe/cwe-798', 'external/cwe/cwe-312']);
+  assert.deepEqual(run.tool.driver.rules.find((r) => r.id === 'quality-code-quality').properties.tags, []);
+});
+
 test('converts the published example report', () => {
   const text = readFileSync(join(__dirname, '..', 'examples', '2026-11-26_10-00-00-publications.md'), 'utf8');
   const [run] = toSarif(text, 'audits/2026-11-26_10-00-00-publications.md').runs;
