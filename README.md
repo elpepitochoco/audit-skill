@@ -47,7 +47,7 @@ For Claude Code, replace `.agents` with `.claude` in the destination. The skill 
 
 In Gemini CLI, project skills load only in a [trusted folder](https://geminicli.com/docs/cli/trusted-folders/).
 
-The scripts pre-scan the target for mechanical leads (secrets in the Git history, documented commands that do not exist, broken links, unpinned dependencies), limit a re-audit to what changed since the previous report, prepare the report draft, check its format, publish it without overwriting an earlier one, and convert it to SARIF for CI. They need Node.js 18.14 or later; without Node.js the agent writes the report directly.
+The scripts pre-scan the target for mechanical leads (secrets in the Git history and high-entropy strings, documented commands that do not exist, broken links, unpinned dependencies, accessibility patterns in HTML), limit a re-audit to what changed since the previous report, prepare the report draft, check its format, publish it without overwriting an earlier one, and convert it to SARIF for CI. They need Node.js 18.14 or later; without Node.js the agent writes the report directly. When semgrep, osv-scanner, `npm audit`, `pip-audit`, trivy or gitleaks is installed, the audit also uses its results as leads.
 
 Official documentation: [Codex](https://learn.chatgpt.com/docs/build-skills) · [Claude Code](https://code.claude.com/docs/en/skills) · [Claude web](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) · [Gemini CLI](https://geminicli.com/docs/cli/skills/) · [Gemini web](https://support.google.com/gemini/answer/17094296)
 
@@ -56,8 +56,14 @@ Official documentation: [Codex](https://learn.chatgpt.com/docs/build-skills) · 
 - Whole repository, built-in grid: `Use the audit skill on this repository.`
 - A change against its goal: `Use the audit skill on the last commit, against the goal in its message.`
 - Your own rules only: `Use the audit skill with only the criteria in docs/rules.md, on src/.`
+- A cheaper first pass: `Use the audit skill for a quick audit of this repository.` (Critical and High only)
+- In depth: `Use the audit skill for a deep security audit of src/.` (threat model and attack chains)
 
-Each run writes a report in `audits/` with findings ranked by priority, their evidence and a proposed fix. See [a complete example](examples/2026-11-26_10-00-00-publications.md).
+Each run writes a report in `audits/` with findings ranked by priority, their evidence and a proposed fix. See [a complete example](examples/2026-11-26_10-00-00-publications.md). The report is in English; ask for another language and its prose follows, while its structure stays in English for the scripts.
+
+To mark a finding as a false positive, tell the agent its ID and why, or commit a line in `audits/decisions.md` (format in [decisions.md](.agents/skills/audit/references/decisions.md)). The finding stays listed as **Dismissed** and is no longer counted.
+
+To audit pull requests in CI and see the findings in GitHub code scanning, start from [the GitHub Actions example](examples/github-actions/README.md), and read its section on prompt injection first.
 
 ## Contributing
 
