@@ -44,11 +44,9 @@ function toSarif(text, reportUri = 'audits/report.md') {
   ];
   const rules = new Map();
   const results = entries.map((f) => {
-    const id = ruleId(f.pair);
-    if (!rules.has(id)) rules.set(id, { id, name: f.pair, shortDescription: { text: f.pair }, properties: { tags: f.pair.startsWith('Security /') ? ['security'] : [] } });
     const tags = cweTags(f.body);
-    const rule = rules.get(id);
-    rule.properties.tags = [...new Set([...rule.properties.tags, ...tags])];
+    const id = [ruleId(f.pair), ...tags.map((tag) => tag.split('/').pop()).sort()].join('-');
+    if (!rules.has(id)) rules.set(id, { id, name: f.pair, shortDescription: { text: f.pair }, properties: { tags: [...(f.pair.startsWith('Security /') ? ['security'] : []), ...tags] } });
     const result = {
       ruleId: id,
       level: LEVELS[f.priority] ?? 'note',

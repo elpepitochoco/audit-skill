@@ -4,6 +4,8 @@
 
 Reports of 2.9.0 and earlier still pass the checker and stay usable as a baseline.
 
+- Review fixes: the CI example installs its pinned agent before checkout without credentials, disables project execution settings, and requires a fresh, validated report before upload. SARIF rules distinguish CWE sets within the same category; previously unrelated findings could inherit each other's CWE tags. Tagged rule IDs change accordingly; existing code scanning alerts may be recreated once.
+
 - Depth: a **quick** audit reports only Critical and High gaps at a lower cost and says what it left out; a **deep** audit traces callers and, for Security, adds a threat model (entry points, trust boundaries, STRIDE) and attack chains that cite existing finding IDs and can raise their priority. Rules in `references/depth.md`; the checker rejects a chain or threat model row that cites an unknown ID.
 - Security leads: `references/false-positives.md` gives the rules for Confirmed, To verify or no finding, and the safe defaults of common frameworks with their bypasses (`dangerouslySetInnerHTML`, `v-html`, the `safe` filter, raw SQL). Findings take optional **Flow** (source to sink), **Reproduction** (read-only steps) and **References** (CWE, OWASP) bullets; SARIF carries the CWE IDs as `external/cwe` tags.
 - False positives: a finding can be closed as **Dismissed** by the user or by a committed line of `audits/decisions.md`. A decision added by the audited change does not count and is reported. Dismissed entries stay listed under Planned later, are not counted and become suppressed SARIF results. Rules in `references/decisions.md`.

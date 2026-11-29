@@ -96,6 +96,23 @@ test('converts the published example report', () => {
   assert.ok(text.split('\n')[region.startLine - 1].startsWith('### '));
 });
 
+test('CWE sets distinguish rules in the same category without depending on reference order', () => {
+  const block = (id, refs = '') => `### ${id} · High · Security / Input validation · Confirmed · New\n\n**Example**\n\n- **Observed** \`src/input.js:1\`\n- **References** ${refs}\n`;
+  const [run] = toSarif('## Findings\n\n' + [
+    block('GEN-01', 'CWE-79'), block('GEN-02', 'CWE-89'), block('GEN-03'),
+    block('GEN-04', 'CWE-79, CWE-89'), block('GEN-05', 'CWE-89, CWE-79, CWE-89'),
+  ].join('\n')).runs;
+  assert.equal(run.tool.driver.rules.length, 4);
+  const rules = new Map(run.tool.driver.rules.map((r) => [r.id, r]));
+  const [xss, sql, untagged, combined, reordered] = run.results;
+  assert.notEqual(xss.ruleId, sql.ruleId);
+  assert.notEqual(untagged.ruleId, xss.ruleId);
+  assert.deepEqual(rules.get(xss.ruleId).properties.tags, ['security', 'external/cwe/cwe-79']);
+  assert.deepEqual(rules.get(sql.ruleId).properties.tags, ['security', 'external/cwe/cwe-89']);
+  assert.deepEqual(rules.get(untagged.ruleId).properties.tags, ['security']);
+  assert.equal(combined.ruleId, reordered.ruleId);
+});
+
 test('the location comes from Observed and keeps the link encoding', () => {
   const text = report.replace(
     '- **Observed** [src/config.js:2](../src/config.js#L2) holds `pk_prod_…`.',
