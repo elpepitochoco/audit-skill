@@ -43,7 +43,11 @@ Use these section headings verbatim: Summary, Findings, Planned later, Changes s
 - **Impact** consequence if unchanged.
 - **Correction** proposed fix, when justified.
 - **References** for a Security finding, the closest CWE IDs and OWASP Top 10 category, for example `CWE-639, OWASP A01:2021`.
+- **Flow** for untrusted input reaching a dangerous operation, source → sink with a locator per step.
+- **Reproduction** read-only steps to see the gap, when a reader needs them.
 ```
+
+The last three bullets are optional; [false-positives.md](false-positives.md) says when to use them.
 
 - IDs are stable across runs: one short uppercase word for the scope and a two-digit number (`GEN-01`, `USR-03`). A new finding takes the next unused number in the compatible history; never reuse an ID for a different problem.
 - Use one prefix for all new IDs. Reuse the established prefix from compatible history. If older reports used several prefixes, preserve every carried ID and choose one prefix from the carried findings, or from compatible history if this report carries none.
