@@ -259,6 +259,31 @@ test('stops reading the history at its byte limit and says so', async (t) => {
   assert.match(historyNote, /^stopped after 0 MB of patches, at commit [0-9a-f]+ /);
 });
 
+test('lists high-entropy values as weaker leads and leaves digests, IDs, paths and lock files alone', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'audit-scan-'));
+  t.after(() => rmSync(root, { recursive: true }));
+  const random = 'q7Xv2LmR9tKp4WzB8nYc3HdJ6sFa'; // 28 chars, no known format
+  writeFileSync(join(root, 'config.js'), [
+    `const vendorKey = "${random}";`,
+    `const sha = '${'ab12'.repeat(16)}';`,
+    "const id = '123e4567-e89b-12d3-a456-426614174000';",
+    "const route = '/crypto-00/BenchmarkTest00123';",
+    "const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';",
+    "const name = 'getUserAccountSettingsHandler';",
+    `const pkg = { integrity: "sha512-${random}" };`,
+    "const wallet = '0x71C7656EC7ab88b098defB751B7401B5f6d8976F';",
+  ].join('\n'));
+  writeFileSync(join(root, 'settings.env.example'), `PAYMENT_SECRET=${random}x9\n`);
+  writeFileSync(join(root, 'package-lock.json'), `{"x": "${random}"}\n`);
+  writeFileSync(join(root, 'token.js'), `const t = 'ghp_${'x'.repeat(36)}';\n`);
+
+  const out = run(root, '--checks=secrets', '.').stdout;
+  const leads = out.split('## High-entropy strings (weaker leads)\n')[1].split('\n\n')[0];
+  assert.equal(leads, '- config.js:1 high-entropy string (28 chars, 4.8 bits per char)\n- settings.env.example:1 high-entropy string (30 chars, 4.8 bits per char)');
+  assert.doesNotMatch(out, new RegExp(random), 'values are never printed');
+  assert.match(out, /token\.js:1 GitHub token/, 'a known format stays in its own section');
+});
+
 test('flags focus order, context changes and image links in HTML, once per page and pattern', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'audit-scan-'));
   t.after(() => rmSync(root, { recursive: true }));

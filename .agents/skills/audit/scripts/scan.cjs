@@ -35,6 +35,49 @@ const SECRET_PATTERNS = [
   ['assigned secret', /\b(?:api[_-]?key|secret|password|passwd|token|private[_-]?key)\w*["']?\s*[:=]\s*["']([^"'\s]{8,})["']/i, (v) => `${v.length} chars`],
 ];
 
+// High-entropy quoted values: weaker leads for token formats the patterns above do not name.
+const MAX_ENTROPY_LEADS = 20;
+const ENTROPY_SKIP = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock|Cargo\.lock|poetry\.lock|Pipfile\.lock|Gemfile\.lock|composer\.lock|go\.sum|uv\.lock)$|\.(?:svg|map|min\.js|min\.css|snap)$/i;
+const HASH_CONTEXT = /\b(?:integrity|sha\d*|md5|hash|checksum|digest|commit|etag|nonce|uuid|fingerprint)\b/i;
+
+function entropy(value) {
+  const counts = {};
+  for (const c of value) counts[c] = (counts[c] ?? 0) + 1;
+  return Object.values(counts).reduce((sum, n) => sum - (n / value.length) * Math.log2(n / value.length), 0);
+}
+
+// Returns { length, bits } for a quoted value that looks random, else null. Hex digests, UUIDs,
+// identifiers and paths are left out: they are high-entropy but not secrets.
+function randomLooking(value) {
+  if (value.length < 24 || value.length > 200) return null;
+  // Public by nature: alphabets, wallet addresses and content IDs.
+  if (/abcdefgh|ABCDEFGH|01234567/.test(value) || /^0x[0-9a-f]+$/i.test(value)) return null;
+  if (/^Qm[1-9A-HJ-NP-Za-km-z]{44}$|^[13][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(value)) return null;
+  if (/^[0-9a-f]+$/i.test(value)) {
+    if ([32, 40, 64, 128].includes(value.length) || !/\d/.test(value) || !/[a-f]/i.test(value)) return null;
+    const bits = entropy(value);
+    return bits > 3.2 ? { length: value.length, bits } : null;
+  }
+  if (!/^[A-Za-z0-9+/_=-]+$/.test(value) || !/[a-z]/.test(value) || !/[A-Z]/.test(value) || !/\d/.test(value)) return null;
+  // A UUID, or a path: base64 rarely has slashes without + or = and with no one-character segment.
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(value)) return null;
+  if (value.includes('/') && !/[+=]/.test(value) && value.split('/').filter(Boolean).every((s) => s.length > 1)) return null;
+  const bits = entropy(value);
+  return bits > 4.2 ? { length: value.length, bits } : null;
+}
+
+function entropyLeads(file, lines, known, out) {
+  if (ENTROPY_SKIP.test(file)) return;
+  lines.forEach((line, i) => {
+    if (HASH_CONTEXT.test(line)) return;
+    for (const m of line.matchAll(/["'`]([^"'`\s]{24,200})["'`]|^\s*[A-Z][A-Z0-9_]*\s*=\s*([^\s"'#]{24,200})\s*$/g)) {
+      const value = m[1] ?? m[2];
+      const hit = !known.has(value) && randomLooking(value);
+      if (hit) out.entropy.push(`${file}:${i + 1} high-entropy string (${hit.length} chars, ${hit.bits.toFixed(1)} bits per char)`);
+    }
+  });
+}
+
 function git(root, args) {
   const r = spawnSync('git', ['--no-optional-locks', '-C', root, ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
   return r.status === 0 ? r.stdout : null;
@@ -311,7 +354,7 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
   const all = listFiles(root, inGit);
   const files = prefixes.length ? all.filter((f) => prefixes.some((p) => f === p || f.startsWith(p.replace(/\/?$/, '/')))) : all;
   const fileSet = new Set(all);
-  const out = { secrets: [], history: [], commands: [], links: [], deps: [], ci: [], containers: [], envFiles: [], pages: [], titles: [], imageLinks: [], vendored: [], unread: [], untested: [] };
+  const out = { secrets: [], history: [], commands: [], links: [], deps: [], ci: [], containers: [], envFiles: [], entropy: [], pages: [], titles: [], imageLinks: [], vendored: [], unread: [], untested: [] };
   const current = new Set();
   const texts = new Map();
   for (const file of files) {
@@ -330,12 +373,18 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
       if (skip) { out.unread.push(`${file} (${skip})`); continue; }
       // Only test texts are needed later; keeping every file would hold the whole tree in memory.
       if (test) texts.set(file, text);
-      if (enabled.has('secrets')) text.split(/\r?\n/).forEach((line, i) => {
-        for (const hit of findSecrets(line)) {
-          current.add(hit.value);
-          out.secrets.push(`${file}:${i + 1} ${hit.type} (${hit.masked})`);
-        }
-      });
+      if (enabled.has('secrets')) {
+        const lines = text.split(/\r?\n/);
+        const known = new Set();
+        lines.forEach((line, i) => {
+          for (const hit of findSecrets(line)) {
+            current.add(hit.value);
+            known.add(hit.value);
+            out.secrets.push(`${file}:${i + 1} ${hit.type} (${hit.masked})`);
+          }
+        });
+        if (!VENDOR.test(file)) entropyLeads(file, lines, known, out);
+      }
       if (docs) checkDocs(root, file, text, out);
       if (dependencies) checkDependencies(file, text, fileSet, out);
       if (checkConfiguration) checkConfig(config, file, text, out);
@@ -397,8 +446,10 @@ function format(root, prefixes, { inGit, files, tests, sources, out, historyNote
     `## Files\n- ${files.length} in scope${inGit ? ' (Git: tracked and untracked, ignored files excluded)' : ' (outside Git: directory walk)'}: ${exts || 'none'}\n` +
       (enabled.has('tests') ? `- ${sources.length} source files, ${tests.length} test files\n` : ''),
     // Says what an empty section does not prove, so it is not read as a clean bill.
-    enabled.has('secrets') && `Secret checks match ${SECRET_PATTERNS.length} known formats (${SECRET_PATTERNS.map(([t]) => t).join(', ')}), with no entropy check.\n`,
+    enabled.has('secrets') && `Secret checks match ${SECRET_PATTERNS.length} known formats (${SECRET_PATTERNS.map(([t]) => t).join(', ')}), plus high-entropy quoted values in the current tree only (lock files, vendored code, digests and UUIDs left out).\n`,
     enabled.has('secrets') && section('Secrets in the current tree', out.secrets),
+    enabled.has('secrets') && section('High-entropy strings (weaker leads)', out.entropy.slice(0, MAX_ENTROPY_LEADS)) +
+      (out.entropy.length > MAX_ENTROPY_LEADS ? `Note: ${out.entropy.length - MAX_ENTROPY_LEADS} more not shown; rerun with narrower path prefixes.\n` : ''),
     enabled.has('secrets') && (inGit
       ? section('Secrets only in the Git history', out.history) + (historyNote ? `Note: ${historyNote}\n` : '')
       : '## Secrets only in the Git history\nnot checked: outside Git\n'),
