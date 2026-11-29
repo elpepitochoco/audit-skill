@@ -99,6 +99,19 @@ DOC-02 dismissed by a committed decision.
   assert.match(checkText(t, inFindings).join('\n'), /status Dismissed in section Findings/);
 });
 
+test('from 2.10.0, sub-categories not assessed must be named; older reports are not held to it', (t) => {
+  const counts = '- **Sub-categories** 1 assessed, 0 not applicable, 2 not assessed';
+  const report = (version, detail) => validReport
+    .replace('Compare the documented example with the implementation.', `Compare the documented example with the implementation. Skill version ${version}.`)
+    .replace('- **Criteria mode** supplied criteria only', '- **Criteria mode** built-in grid')
+    .replace('- **Sub-categories** 1 assessed, 0 not applicable, 0 not assessed\n- **Criteria** 1 assessed, 0 not applicable, 0 not assessed\n', `${counts}${detail}\n`);
+  const bare = report('2.10.0', '');
+  assert.deepEqual(checkText(t, bare), ['**Sub-categories** counts 2 not assessed: name each one, with the reason, beneath the bullet']);
+  assert.deepEqual(checkText(t, report('2.10.0', '\n  - Usage and configuration: no configuration file found.\n  - Contracts and compatibility: no API in scope.')), []);
+  assert.deepEqual(checkText(t, report('2.10.0', ': Usage and configuration and Contracts, out of time.')), []);
+  assert.deepEqual(checkText(t, report('2.9.0', '')), []);
+});
+
 test('deep-audit subsections may cite only findings of the report', (t) => {
   const deep = (rows) => `${validReport}\n### Threat model\n\n| Entry point or trust boundary | Locator | STRIDE threats considered | Findings |\n| --- | --- | --- | --- |\n| README → user | \`README.md\` | Tampering | DOC-01 |\n\n### Attack chains\n\n${rows}\n`;
   assert.deepEqual(checkText(t, deep('- **C1** DOC-01: copied example. Combined: Low.')), []);

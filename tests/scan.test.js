@@ -282,6 +282,11 @@ test('lists high-entropy values as weaker leads and leaves digests, IDs, paths a
   assert.equal(leads, '- config.js:1 high-entropy string (28 chars, 4.8 bits per char)\n- settings.env.example:1 high-entropy string (30 chars, 4.8 bits per char)');
   assert.doesNotMatch(out, new RegExp(random), 'values are never printed');
   assert.match(out, /token\.js:1 GitHub token/, 'a known format stays in its own section');
+
+  const off = run(root, '--checks=secrets', '--no-entropy', '.').stdout;
+  assert.doesNotMatch(off, /High-entropy strings/);
+  assert.match(off, /with no entropy check \(--no-entropy\)\./);
+  assert.match(off, /token\.js:1 GitHub token/, 'known formats are still checked');
 });
 
 test('flags focus order, context changes and image links in HTML, once per page and pattern', (t) => {

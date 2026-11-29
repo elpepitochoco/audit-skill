@@ -229,6 +229,20 @@ function checkBytes(bytes, file, forbid = []) {
         errors.push(`Coverage and limitations needs a **${label}** bullet with counts`);
       }
     }
+    // Since 2.10.0, a sub-category or criterion not assessed is named, never left as a bare count.
+    // Older reports stay valid, as the rule did not exist when they were written.
+    const version = /Skill version (\d+)\.(\d+)/i.exec(text);
+    if (version && (Number(version[1]) > 2 || (Number(version[1]) === 2 && Number(version[2]) >= 10))) {
+      const raw = body(COVERAGE_SECTION, sourceLines);
+      raw.forEach((line, index) => {
+        const label = /^- \*\*(Sub-categories|Criteria)\*\*(.*)$/.exec(line);
+        const missing = label && /(\d+) not assessed/.exec(label[2]);
+        if (!missing || Number(missing[1]) === 0) return;
+        let detail = label[2].replace(/^.*?\d+ not assessed[.,;:]?/, '');
+        for (let i = index + 1; i < raw.length && (/^(?: {2}|\t)/.test(raw[i]) || !raw[i].trim()); i++) detail += ` ${raw[i]}`;
+        if (!/[A-Za-z]{3,}/.test(detail)) errors.push(`**${label[1]}** counts ${missing[1]} not assessed: name each one, with the reason, beneath the bullet`);
+      });
+    }
     // The next re-audit reads this list to know which files were read; it must name them.
     const rotation = coverage.find((line) => line.startsWith('- **Rotation**'));
     if (rotation !== undefined && !/`[^`]+`/.test(rotation)) errors.push('**Rotation** must name the files read in full, each in backticks');

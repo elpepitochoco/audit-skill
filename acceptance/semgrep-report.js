@@ -38,7 +38,20 @@ if (require.main === module) {
   const [input, output] = process.argv.slice(2);
   if (!input) { console.error('usage: node acceptance/semgrep-report.js <semgrep.json> [<report.md>]'); process.exit(2); }
   const md = toReport(JSON.parse(readFileSync(input, 'utf8')));
-  if (output) writeFileSync(output, md, { flag: 'wx' }); else process.stdout.write(md);
+  if (output) console.log(writeNew(output, md)); else process.stdout.write(md);
 }
 
-module.exports = { toReport };
+// Never overwrites: two steps in the same second get -2, -3, ... like publish-report.cjs.
+function writeNew(output, text) {
+  for (let n = 1; ; n++) {
+    const path = n === 1 ? output : output.replace(/\.md$/, `-${n}.md`);
+    try {
+      writeFileSync(path, text, { flag: 'wx' });
+      return path;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
+  }
+}
+
+module.exports = { toReport, writeNew };

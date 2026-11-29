@@ -3,7 +3,7 @@
 // Read-only pre-scan: prints leads for checks the references already require
 // (secrets in the tree and the Git history, documented commands and links, pinned
 // dependencies, vendored code, tested files) and the file count for Coverage.
-// Usage: node scan.cjs [--checks=<comma-separated checks>] <target-root> [<path-prefix>...]
+// Usage: node scan.cjs [--checks=<comma-separated checks>] [--no-entropy] <target-root> [<path-prefix>...]
 // Per-file problems go under Not scanned.
 
 const { spawn, spawnSync } = require('node:child_process');
@@ -348,7 +348,7 @@ const CODE = /\.(?:c?js|mjs|jsx|tsx?|py|go|rb|java|cs|php|rs|kt|swift)$/;
 const TEST = /(?:^|\/)(?:tests?|__tests__|spec)\/|[._-](?:test|spec)\.[a-z]+$|(?:^|\/)test_[^/]+\.py$|_test\.(?:go|py)$/;
 const VENDOR = /(?:^|\/)(?:vendor|third[_-]party|external)\/|\.min\.(?:js|css)$/;
 
-async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, checks } = {}) {
+async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, checks, entropy = true } = {}) {
   const enabled = new Set(checks ?? CHECKS);
   const inGit = git(root, ['rev-parse', '--is-inside-work-tree']) !== null;
   const all = listFiles(root, inGit);
@@ -383,7 +383,7 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
             out.secrets.push(`${file}:${i + 1} ${hit.type} (${hit.masked})`);
           }
         });
-        if (!VENDOR.test(file)) entropyLeads(file, lines, known, out);
+        if (entropy && !VENDOR.test(file)) entropyLeads(file, lines, known, out);
       }
       if (docs) checkDocs(root, file, text, out);
       if (dependencies) checkDependencies(file, text, fileSet, out);
@@ -413,7 +413,7 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
       if (!new RegExp(`\\b${stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(testText)) out.untested.push(f);
     }
   }
-  return { inGit, files, tests, sources, out, historyNote };
+  return { inGit, files, tests, sources, out, historyNote, entropy };
 }
 
 function section(title, lines, empty = 'none') {
@@ -431,7 +431,7 @@ function section(title, lines, empty = 'none') {
   return `## ${title}\n${shown.length ? shown.join('\n') : empty}\n`;
 }
 
-function format(root, prefixes, { inGit, files, tests, sources, out, historyNote }, checks) {
+function format(root, prefixes, { inGit, files, tests, sources, out, historyNote, entropy = true }, checks) {
   const enabled = new Set(checks ?? CHECKS);
   const byExt = {};
   for (const f of files) {
@@ -446,9 +446,11 @@ function format(root, prefixes, { inGit, files, tests, sources, out, historyNote
     `## Files\n- ${files.length} in scope${inGit ? ' (Git: tracked and untracked, ignored files excluded)' : ' (outside Git: directory walk)'}: ${exts || 'none'}\n` +
       (enabled.has('tests') ? `- ${sources.length} source files, ${tests.length} test files\n` : ''),
     // Says what an empty section does not prove, so it is not read as a clean bill.
-    enabled.has('secrets') && `Secret checks match ${SECRET_PATTERNS.length} known formats (${SECRET_PATTERNS.map(([t]) => t).join(', ')}), plus high-entropy quoted values in the current tree only (lock files, vendored code, digests and UUIDs left out).\n`,
+    enabled.has('secrets') && `Secret checks match ${SECRET_PATTERNS.length} known formats (${SECRET_PATTERNS.map(([t]) => t).join(', ')})${entropy
+      ? ', plus high-entropy quoted values in the current tree only (lock files, vendored code, digests and UUIDs left out)'
+      : ', with no entropy check (--no-entropy)'}.\n`,
     enabled.has('secrets') && section('Secrets in the current tree', out.secrets),
-    enabled.has('secrets') && section('High-entropy strings (weaker leads)', out.entropy.slice(0, MAX_ENTROPY_LEADS)) +
+    enabled.has('secrets') && entropy && section('High-entropy strings (weaker leads)', out.entropy.slice(0, MAX_ENTROPY_LEADS)) +
       (out.entropy.length > MAX_ENTROPY_LEADS ? `Note: ${out.entropy.length - MAX_ENTROPY_LEADS} more not shown; rerun with narrower path prefixes.\n` : ''),
     enabled.has('secrets') && (inGit
       ? section('Secrets only in the Git history', out.history) + (historyNote ? `Note: ${historyNote}\n` : '')
@@ -468,10 +470,10 @@ function format(root, prefixes, { inGit, files, tests, sources, out, historyNote
 
 async function main() {
   const { values, positionals: [target, ...prefixes] } = parseArgs({
-    options: { checks: { type: 'string' } },
+    options: { checks: { type: 'string' }, 'no-entropy': { type: 'boolean' } },
     allowPositionals: true,
   });
-  if (!target) throw new Error('Usage: node scan.cjs [--checks=<comma-separated checks>] <target-root> [<path-prefix>...]');
+  if (!target) throw new Error('Usage: node scan.cjs [--checks=<comma-separated checks>] [--no-entropy] <target-root> [<path-prefix>...]');
   const checks = values.checks === undefined ? undefined : [...new Set(values.checks.split(','))];
   if (checks?.some((check) => !CHECKS.includes(check))) {
     throw new Error(`--checks must be a comma-separated list of: ${CHECKS.join(', ')}`);
@@ -479,7 +481,7 @@ async function main() {
   const root = resolve(target);
   if (!statSync(root).isDirectory()) throw new Error(`${root} is not a directory`);
   const clean = prefixes.map((p) => p.split(sep).join('/').replace(/^\.\//, ''));
-  process.stdout.write(format(root, clean, await scan(root, clean, { checks }), checks));
+  process.stdout.write(format(root, clean, await scan(root, clean, { checks, entropy: !values['no-entropy'] }), checks));
 }
 
 if (require.main === module) {

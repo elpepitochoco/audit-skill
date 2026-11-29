@@ -27,6 +27,16 @@ test('maps semgrep results to scored findings, highest priority first', () => {
   assert.match(md, /- \*\*References\*\* CWE-79: Cross-site Scripting/);
 });
 
+test('a second report in the same second gets a suffix instead of failing', (t) => {
+  const { writeNew } = require('./semgrep-report.js');
+  const dir = mkdtempSync(join(tmpdir(), 'semgrep-report-'));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const name = join(dir, '2026-11-29_10-00-00-semgrep.md');
+  assert.equal(writeNew(name, 'a'), name);
+  assert.equal(writeNew(name, 'b'), join(dir, '2026-11-29_10-00-00-semgrep-2.md'));
+  assert.equal(writeNew(name, 'c'), join(dir, '2026-11-29_10-00-00-semgrep-3.md'));
+});
+
 test('the public scorer reads the converted report', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'semgrep-report-'));
   t.after(() => rmSync(dir, { recursive: true }));
