@@ -25,6 +25,8 @@ const TRACE_RESULTS = ['Met', 'Gap', 'To verify', 'Not applicable'];
 const TRACE_HEADING = '### Requirements traceability';
 const COVERAGE_SECTION = 'Coverage and limitations';
 const DEEP_SUBSECTIONS = ['Threat model', 'Attack chains'];
+// External identifiers shaped like finding IDs (CWE-89, CVE-2024-12345), which those subsections may cite.
+const REFERENCE_PREFIXES = new Set(['CWE', 'CVE', 'CAPEC', 'OSV', 'PYSEC', 'RUSTSEC', 'GO', 'ISO', 'RFC', 'NIST', 'ASVS']);
 
 // Axis / sub-category pairs from the grid table in criteria.md.
 const GRID = new Set(
@@ -380,8 +382,8 @@ function checkBytes(bytes, file, forbid = []) {
     for (const line of lines.slice(coverageHeading + 1, sectionEnd(coverageHeading))) {
       if (line.startsWith('### ')) subsection = DEEP_SUBSECTIONS.includes(line.slice(4).trim()) ? line.slice(4).trim() : null;
       else if (subsection) {
-        for (const [id] of line.matchAll(/\b[A-Z][A-Z0-9]*-\d{2,}\b/g)) {
-          if (!findingsById.has(id)) errors.push(`${subsection} cites ${id}, which is no finding of this report`);
+        for (const [id, prefix] of line.matchAll(/\b([A-Z][A-Z0-9]*)-\d{2,}\b/g)) {
+          if (!REFERENCE_PREFIXES.has(prefix) && !findingsById.has(id)) errors.push(`${subsection} cites ${id}, which is no finding of this report`);
         }
       }
     }

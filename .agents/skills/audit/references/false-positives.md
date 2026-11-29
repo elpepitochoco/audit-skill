@@ -35,5 +35,10 @@ Joining paths (`path.join`, `os.path.join`) does not prevent traversal; a check 
 
 ## Flow and Reproduction
 
-- For a finding on untrusted input, add the **Flow** bullet: source → each step → sink, every step as a locator, for example ``req.query.id` [routes/invoice.js:12](../routes/invoice.js#L12) → `findInvoice(id)` [db/invoices.js:30](../db/invoices.js#L30) → string-built SQL [db/invoices.js:34](../db/invoices.js#L34)``.
+- For a finding on untrusted input, add the **Flow** bullet: source → each step → sink, every step as a locator, for example:
+
+  ```markdown
+  - **Flow** `req.query.id` in [routes/invoice.js:12](../routes/invoice.js#L12) → `findInvoice(id)` in [db/invoices.js:30](../db/invoices.js#L30) → SQL built from a string in [db/invoices.js:34](../db/invoices.js#L34)
+  ```
+
 - Add **Reproduction** when a reader needs steps to see the gap: a request or an input to send, or a read-only command. Write the steps; do not perform any that would change data, state or a remote system.

@@ -1,6 +1,6 @@
 # Audit depth
 
-Record the depth in **Scope** when it is not standard. A quick audit is its own scope for baseline compatibility ([tracking.md](tracking.md)): it takes only a quick report as baseline, and other audits do not take it. Standard and deep audits of the same scope are compatible.
+Record the depth in **Scope** when it is not standard. A quick audit is its own scope for baseline compatibility ([tracking.md](tracking.md)): it takes only a quick report as baseline, and other audits do not take it. Standard and deep audits of the same scope are compatible. End a quick audit's scope slug with `-quick` (`general-quick`), so the baseline lister keeps the two apart.
 
 ## Quick
 

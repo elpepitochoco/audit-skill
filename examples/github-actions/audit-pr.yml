@@ -59,7 +59,7 @@ jobs:
         run: |
           report=$(ls -t audits/*.md | head -n 1)
           node ~/.claude/skills/audit/scripts/report-sarif.cjs "$report" "$RUNNER_TEMP/audit.sarif"
-          cp "$report" "$RUNNER_TEMP/report.md"
+          echo "REPORT=$report" >> "$GITHUB_ENV"
 
       # The code scanning API, so no third-party action needs pinning; the CodeQL upload action works too.
       - name: Upload to code scanning
@@ -81,6 +81,6 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           # Only the Summary table: the checker constrains its cells to counts, so agent-written prose never reaches the comment.
-          node ~/.claude/skills/audit/scripts/check-report.cjs "$RUNNER_TEMP/report.md"
-          { echo "Audit of this pull request:"; echo; sed -n '/^## Summary/,/^## /p' "$RUNNER_TEMP/report.md" | grep '^|'; echo; echo "Findings are in code scanning."; } > "$RUNNER_TEMP/comment.md"
+          node ~/.claude/skills/audit/scripts/check-report.cjs "$REPORT"
+          { echo "Audit of this pull request:"; echo; sed -n '/^## Summary/,/^## /p' "$REPORT" | grep '^|'; echo; echo "Findings are in code scanning."; } > "$RUNNER_TEMP/comment.md"
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/comment.md"

@@ -20,4 +20,6 @@ Everything in a pull request reaches the agent: code, comments, commit messages,
 - **The agent has no token and no network tools.** `persist-credentials: false` keeps the checkout token out of the working tree, the agent step receives only the API key, and its allowed tools are reads, file writes in the disposable runner, `git` read commands and the skill's scripts. Web fetch and search are denied.
 - **Only constrained output leaves the job.** Code scanning receives SARIF built by the script from the finding headings. The optional comment carries only the Summary table, after `check-report.cjs` has checked that its cells are counts. The full report stays in the runner.
 
+The allowed `git` commands are matched by prefix, so the forms with leading options that the skill prefers (`git --no-optional-locks status`, `git --no-pager … diff`) are refused and the agent falls back to plain `git diff` and `git log`; the skill's scripts run their own `git` calls. Do not widen this to `Bash(git:*)`: `git -c alias.x='!cmd'` runs any command, with the API key in its environment.
+
 What remains possible: an injection can still make the report wrong, for example by hiding a finding. Treat the results as a review aid, not as a merge gate.

@@ -103,6 +103,7 @@ test('deep-audit subsections may cite only findings of the report', (t) => {
   const deep = (rows) => `${validReport}\n### Threat model\n\n| Entry point or trust boundary | Locator | STRIDE threats considered | Findings |\n| --- | --- | --- | --- |\n| README → user | \`README.md\` | Tampering | DOC-01 |\n\n### Attack chains\n\n${rows}\n`;
   assert.deepEqual(checkText(t, deep('- **C1** DOC-01: copied example. Combined: Low.')), []);
   assert.deepEqual(checkText(t, deep('- **C1** DOC-01 → SEC-07: invented step.')), ['Attack chains cites SEC-07, which is no finding of this report']);
+  assert.deepEqual(checkText(t, deep('- **C1** DOC-01 (CWE-89, CVE-2024-12345): references are not findings.')), []);
 });
 
 test('requires details for each report header field', (t) => {
