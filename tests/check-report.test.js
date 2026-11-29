@@ -65,6 +65,16 @@ test('accepts a conforming report', (t) => {
   assert.deepEqual(checkText(t, validReport), []);
 });
 
+test('accepts a report whose prose is translated and whose structure stays in English', (t) => {
+  const french = validReport
+    .replace('**The documented example is out of date**', "**L'exemple documenté est périmé**")
+    .replace('The example matches the implementation.', "L'exemple correspond à l'implémentation.")
+    .replace('The example in README.md:4 uses an old field name.', "L'exemple de README.md:4 utilise un ancien nom de champ.")
+    .replace('The example fails when copied.', "L'exemple échoue une fois copié.");
+  assert.deepEqual(checkText(t, french), []);
+  assert.match(checkText(t, french.replace('## Findings', '## Constats')).join('\n'), /unexpected sections: Constats/);
+});
+
 test('deep-audit subsections may cite only findings of the report', (t) => {
   const deep = (rows) => `${validReport}\n### Threat model\n\n| Entry point or trust boundary | Locator | STRIDE threats considered | Findings |\n| --- | --- | --- | --- |\n| README → user | \`README.md\` | Tampering | DOC-01 |\n\n### Attack chains\n\n${rows}\n`;
   assert.deepEqual(checkText(t, deep('- **C1** DOC-01: copied example. Combined: Low.')), []);
