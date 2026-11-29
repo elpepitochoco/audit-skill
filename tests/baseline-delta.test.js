@@ -61,6 +61,20 @@ function repo(t) {
   return { root, commit: git(root, 'rev-parse', '--short', 'HEAD') };
 }
 
+test('baseline inventory retains normalized headings and ignores fenced findings', t => {
+  const { root, commit } = repo(t);
+  mkdirSync(join(root, 'audits'));
+  const quoted = '\n```markdown\n### FAKE-99 · High · Security / Identity and access rights · Confirmed · New\n```\n';
+  const text = report(commit).replace(/^### (.+)$/gm, '   ###\t$1 ###')
+    .replace('## Coverage and limitations', `${quoted}\n## Coverage and limitations`);
+  writeFileSync(join(root, 'audits/base.md'), text);
+  const result = run(root, join(root, 'audits/base.md'));
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Open findings \(3\)/);
+  for (const id of ['GEN-01', 'GEN-02', 'GEN-03', 'GEN-05']) assert.ok(result.stdout.includes(id));
+  assert.doesNotMatch(result.stdout, /GEN-04|FAKE-99|New ###|Planned later ###/);
+});
+
 test('lists changes since the baseline commit and which open findings to re-check', (t) => {
   const { root, commit } = repo(t);
   mkdirSync(join(root, 'audits'));

@@ -1,0 +1,49 @@
+{
+  "node": "v24.21.0",
+  "platform": "win32",
+  "baseline": "bdbd3471d7a604f9c7bf954b3446686456e78476",
+  "sizes": [
+    {
+      "file": ".agents/skills/audit/SKILL.md",
+      "baselineBytes": 7925,
+      "currentBytes": 7928
+    },
+    {
+      "file": ".agents/skills/audit/references/criteria.md",
+      "baselineBytes": 6801,
+      "currentBytes": 6801
+    },
+    {
+      "file": ".agents/skills/audit/references/git-scope.md",
+      "baselineBytes": 4595,
+      "currentBytes": 4595
+    },
+    {
+      "file": ".agents/skills/audit/references/report.md",
+      "baselineBytes": 6890,
+      "currentBytes": 7325
+    },
+    {
+      "file": ".agents/skills/audit/references/requirements.md",
+      "baselineBytes": 2120,
+      "currentBytes": 2902
+    },
+    {
+      "file": ".agents/skills/audit/references/special-cases.md",
+      "baselineBytes": 2497,
+      "currentBytes": 3249
+    },
+    {
+      "file": ".agents/skills/audit/references/tracking.md",
+      "baselineBytes": 7869,
+      "currentBytes": 7869
+    },
+    {
+      "file": ".agents/skills/audit/references/validation.md",
+      "baselineBytes": 0,
+      "currentBytes": 2313
+    }
+  ],
+  "baselineTotal": 38697,
+  "currentTotal": 42982
+}

@@ -2,6 +2,8 @@
 
 This folder checks the skill against known cases. It holds a fake project, [`fixture/`](fixture/), with known defects, and what each audit must find.
 
+Cases **80–85** use [fixture-validation/](fixture-validation/) and the external [answer/prompt manifest](validation-cases.json). See [methodology.md](methodology.md) for their expected behavior, repeated-run/ablation commands, metrics and budget assumptions. `sh acceptance/run.sh <codex|cc> <80..85>` runs one case; these are agent calls, separate from deterministic tests.
+
 `fixture/` is a dependency-free Node.js billing module. `npm test` runs Node's built-in test runner. The e-mails are fictitious and the API key is fake.
 
 ## Prepare a run

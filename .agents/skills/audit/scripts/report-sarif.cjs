@@ -7,6 +7,7 @@
 const { readFileSync, writeFileSync } = require('node:fs');
 const { basename } = require('node:path');
 const { findings, sections } = require('./baseline-delta.cjs');
+const { reportLines } = require('./report-markdown.cjs');
 
 const LEVELS = { Critical: 'error', High: 'error', Medium: 'warning', Low: 'note', Informational: 'note' };
 const SEVERITY = { Critical: '9.5', High: '8.0', Medium: '5.0', Low: '2.0', Informational: '0.0' };
@@ -26,7 +27,7 @@ function evidence(block) {
 function location(f, text, reportUri) {
   const observed = /^- \*\*(?:Observed|Carried)\*\*.*(?:\n(?!- \*\*).*)*/m.exec(f.body)?.[0] ?? '';
   const found = evidence(observed) ?? evidence(f.body);
-  const lineOf = () => text.split(/\r?\n/).findIndex((l) => l.startsWith(`### ${f.id} ·`)) + 1;
+  const lineOf = () => reportLines(text).structural.findIndex((l) => l.startsWith(`### ${f.id} ·`)) + 1;
   const { uri, line } = found ?? { uri: reportUri, line: lineOf() || undefined };
   const region = line ? { region: { startLine: Number(line) } } : {};
   return [{ physicalLocation: { artifactLocation: { uri, uriBaseId: '%SRCROOT%' }, ...region } }];

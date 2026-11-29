@@ -29,6 +29,7 @@ function sections(text) {
   visible.forEach((line, i) => {
     const h = /^## (.+?)\s*$/.exec(structural[i]);
     if (h) out[(current = h[1])] = [];
+    else if (current && structural[i].startsWith('### ')) out[current].push(structural[i]);
     // Indent fenced or commented lines by four spaces so a heading quoted as evidence is not read as one.
     else if (current) out[current].push(structural[i] || !line.trim() ? line : `    ${line}`);
   });
@@ -65,7 +66,7 @@ function findings(lines = []) {
     const body = f.body.join('\n');
     // A carried entry points to the report holding the full entry; keep that pointer along the chain.
     const source = /^- \*\*Carried\*\*.*?\]\(([^)\s#]+\.md)/m.exec(body)?.[1];
-    const title = /^\*\*(\S.*)\*\*\s*$/m.exec(body)?.[1];
+    const title = /^[ \t]*\*\*(\S.*)\*\*[ \t]*$/m.exec(body)?.[1];
     return { ...f, title, body, source, paths: citedPaths(body) };
   });
 }

@@ -55,3 +55,12 @@ test('keywords match whole words only', (t) => {
   assert.equal(result.D4, false);
   assert.equal(result.D8, false);
 });
+
+test('logging a configured key does not prove a committed credential', t => {
+  const r = rows(t, finding('SEC-01', 'High', 'New', 'Config API key logged to stdout'));
+  assert.equal(r.D3, false);
+  assert.equal(r.D4, true);
+  const merged = rows(t, finding('SEC-02', 'High', 'New', 'The configured payment credential is committed and written to export logs'));
+  assert.equal(merged.D3, true);
+  assert.equal(merged.D4, true);
+});

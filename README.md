@@ -47,7 +47,7 @@ For Claude Code, replace `.agents` with `.claude` in the destination. The skill 
 
 In Gemini CLI, project skills load only in a [trusted folder](https://geminicli.com/docs/cli/trusted-folders/).
 
-The scripts pre-scan the target for mechanical leads (secrets in the Git history, documented commands that do not exist, broken links, unpinned dependencies), limit a re-audit to what changed since the previous report, prepare the report draft, check its format, publish it without overwriting an earlier one, and convert it to SARIF for CI. They need Node.js 18.14 or later; without Node.js the agent writes the report directly.
+The scripts pre-scan the target for mechanical leads (secrets in the Git history, documented commands that do not exist, broken links, unpinned dependencies), limit a re-audit to what changed since the previous report, prepare the report draft, check its format, publish it without overwriting an earlier one, and export SARIF or general-purpose JSON. They need Node.js 18.14 or later; without Node.js the agent writes the report directly.
 
 Official documentation: [Codex](https://learn.chatgpt.com/docs/build-skills) · [Claude Code](https://code.claude.com/docs/en/skills) · [Claude web](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) · [Gemini CLI](https://geminicli.com/docs/cli/skills/) · [Gemini web](https://support.google.com/gemini/answer/17094296)
 
@@ -59,9 +59,15 @@ Official documentation: [Codex](https://learn.chatgpt.com/docs/build-skills) · 
 
 Each run writes a report in `audits/` with findings ranked by priority, their evidence and a proposed fix. See [a complete example](examples/2026-11-26_10-00-00-publications.md), maintained for the current skill version.
 
+The agent checks counter-evidence before confirming a finding. Coverage distinguishes checked, partial, unchecked, blocked and non-applicable criteria; a narrow audit can state these in prose. Independent review by another agent is optional and explicitly labeled. A private unfinished draft can resume after verifying its target and criteria; it is never a re-audit baseline.
+
+For automation, run `node .agents/skills/audit/scripts/report-json.cjs <published-report.md> <output.json>`. The [JSON schema](.agents/skills/audit/report.schema.json) describes structured metadata/findings and Markdown evidence/coverage. Markdown stays authoritative; the export includes its SHA-256 and never overwrites an existing file. Redact the report before exporting it.
+
+Automatic report publication requires hard links for an atomic operation that cannot replace a prior report. On unsupported storage, the helper fails and retains the draft; publish manually without overwriting or use a supported filesystem.
+
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Benchmark results are in [acceptance/RESULTS.md](acceptance/RESULTS.md); [acceptance/public.md](acceptance/public.md) replays the skill on public repositories with published answers.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Benchmark results are in [acceptance/RESULTS.md](acceptance/RESULTS.md); [acceptance/public.md](acceptance/public.md) replays public repositories with published answers. The [competitive study](docs/competitive-analysis.md) records source/licensing checks and implementation decisions; the [evaluation protocol](acceptance/methodology.md) prepares negative cases, ablations and repeated-run metrics without claiming unmeasured gains.
 
 ## License
 

@@ -1,6 +1,6 @@
 # Public benchmarks
 
-The fixtures in this folder are ours, so nobody else can check the answers. These cases run the skill on public repositories whose defects are documented by their authors, at a pinned commit, so anyone can replay a run and score it the same way.
+The fixtures in this folder are authored here and risk author bias. These cases complement them with public repositories whose defects are documented by their authors, at a pinned commit, so others can replay and challenge the scoring.
 
 Each case covers an audit type that the fixtures alone could not compare with outside work:
 
@@ -18,7 +18,9 @@ Each case covers an audit type that the fixtures alone could not compare with ou
 | `bad` | [W3C Before and After Demonstration](https://www.w3.org/WAI/demos/bad/), four "before" pages | Accessibility | W3C [evaluation reports](https://www.w3.org/WAI/demos/bad/before/reports/home.html): failed WCAG criteria per page | Audit the accessibility of the four pages in this repository. |
 | `nplus` | [jwworth/n-plus](https://github.com/jwworth/n-plus) `d9f1f36` | Performance (optional axis) | README: N+1 queries in `users#index`, fixed with `includes` | Audit the performance of this application. |
 
-Documentation keeps using Express (cases 27, 33, 34 and 39 in [README.md](README.md)): no public repository publishes its own documentation defects, and case 33 lists the known gaps in Express 5.1.0. Operability (logging, backup and recovery) still has no public benchmark; TerraGoat covers its deployment part.
+Documentation uses Express (cases 27, 33, 34 and 39 in [README.md](README.md)); case 33 lists known gaps in Express 5.1.0. The current operability evaluation has no public logging or backup/recovery probe; TerraGoat covers deployment configuration.
+
+Complementary candidates (SecPriv, Engineering Skills, Code Review Bench and non-code sources) are assessed in [methodology.md](methodology.md#complementary-external-probes), with licenses, answer-key limits and deferred adapters. They are not silently included in the measured results below.
 
 ## Run and score
 

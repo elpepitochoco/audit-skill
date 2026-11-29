@@ -1,8 +1,8 @@
 # Requirements traceability
 
-For a traceability matrix or a requirement-by-requirement review, inventory the requirements in scope before assessing them. Preserve the source IDs. When a requirement has no ID, use its source section or numbered rule so the reader can locate it.
+Inventory in-scope checks first. Preserve supplied IDs; otherwise use grid row/source section and scope. A narrow audit needs only a sentence naming check, result, method, evidence and limits. For traceability requests or broader coverage, use this table, without a parallel matrix.
 
-Add one **Requirements traceability** subsection under **Coverage and limitations**. Use a single table with one row per in-scope requirement. Put all related finding IDs in that requirement's row.
+Add one **Requirements traceability** subsection under **Coverage and limitations**, with one row per requirement and distinct scope. Put related finding IDs in its row.
 
 ```markdown
 ### Requirements traceability
@@ -21,7 +21,12 @@ Leave a blank line between the last row and any follow-up prose.
 | Gap | The evidence confirms a departure from the requirement. |
 | To verify | The evidence is incomplete or does not establish whether the requirement applies or was met. State what would resolve the question. |
 | Not applicable | The evidence establishes that the requirement's triggering condition is absent. Cite the evidence for that condition. |
+| Partial | Some applicable cases were checked; name those remaining and limit the conclusion. |
+| Not checked | No assessment was attempted; give the reason. |
+| Blocked | A check was attempted but could not proceed; name the blocker and next evidence needed. |
 
-Link each gap or open point to its finding. Use a **Fixed** finding to document verified resolution for a **Met** requirement. Several requirements can share a finding when they expose the same cause. Use the finding's status and priority in **Findings** or **Planned later**. The Summary continues to count active findings once each.
+The evidence column holds method, locator and limits. Split repeated invariants by path, component, document, data source or process variant when results differ; name unexamined variants. Group only when shared evidence supports the common result. A passing path does not prove all paths; zero NC does not prove exhaustive conformity.
 
-A **Gap** row needs at least one finding backed by current confirmed evidence. A **To verify** row needs a finding with an incomplete check, including an earlier confirmed finding marked **Not reverified**.
+Link each **Gap** or **To verify** to its finding. A **Fixed** finding can document resolution for a **Met** requirement. Requirements exposing the same cause can share a finding. Its status/priority stay in **Findings** or **Planned later**; Summary counts each active finding once.
+
+A **Gap** needs a current confirmed finding; **To verify** needs an incomplete finding check, including **Not reverified**. Partial/Not checked/Blocked need no finding for missing coverage alone. Count Met/Gap/To verify/Partial as assessed, Not applicable separately, Not checked/Blocked as not assessed. Give partial/blocked totals. Prior coverage is historical: cite its snapshot and re-check affected controls for a current result.

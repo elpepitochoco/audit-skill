@@ -523,6 +523,24 @@ test('rejects repeated requirement rows in the same traceability table', (t) => 
   assert.ok(checkText(t, `${validReport}\n${table}\n`).some(error => error.includes('traceability row 2 repeats the requirement and source')));
 });
 
+test('coverage distinguishes partial, unattempted and blocked checks without inventing findings', (t) => {
+  const table = `
+### Requirements traceability
+
+| Requirement and source | Result | Observed or missing evidence | Finding |
+| --- | --- | --- | --- |
+| R-1 / API | Met | Static: shared guard in auth.js:4. | |
+| R-1 / import | Partial | Static: parser checked; worker not examined. | |
+| R-2 / manual | Not checked | Outside the time budget. | |
+| R-3 / records | Blocked | File inaccessible; request a readable extract. | |
+| R-4 | Not applicable | No public interface in the supplied scope. | |
+`;
+  assert.deepEqual(checkText(t, validReport + table), []);
+  assert.ok(checkText(t, validReport + table.replace('Partial', 'Passed')).some(e => e.includes('valid Result')));
+  assert.ok(checkText(t, validReport + table.replace('File inaccessible; request a readable extract.', '')).some(e => e.includes('requires a source')));
+  assert.ok(checkText(t, validReport + table.replace('worker not examined. | |', 'worker not examined. | DOC-99 |')).some(e => e.includes('unknown finding ID')));
+});
+
 test('rejects corrupted UTF-8', (t) => {
   const report = Buffer.concat([Buffer.from(validReport), Buffer.from([0xff])]);
   assert.ok(checkText(t, report).some(error => error.includes('file is not valid UTF-8')));

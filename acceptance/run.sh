@@ -10,6 +10,7 @@ set -eu
 export MSYS2_ARG_CONV_EXCL="/audit;//"  # Git Bash: keep these arguments intact, still convert /d/... paths
 TOOL=${1:?codex or cc}; CASE=${2:?case number}
 SRC=$(cd "$(dirname "$0")/.." && pwd)
+SKILL_SOURCE=${AUDIT_SKILL_SOURCE:-$SRC/.agents/skills/audit}
 RUNS=${AUDIT_RUNS:-$SRC/../audit-runs}
 # AUDIT_SKILL=none runs the same case without the skill, as a comparison baseline, in $AUDIT_RUNS/<tool>-noskill.
 # AUDIT_SKILL=scan also runs without the skill, but asks the agent to start from the pre-scan, in $AUDIT_RUNS/<tool>-scan:
@@ -25,7 +26,7 @@ if [ "$VARIANT" = -scan ]; then
 fi
 FAILED=0
 
-skill() { [ -z "$NOSKILL" ] || return 0; if [ "$TOOL" = codex ]; then d="$1/.agents/skills"; else d="$1/.claude/skills"; fi; mkdir -p "$d"; cp -r "$SRC/.agents/skills/audit" "$d/"; }
+skill() { [ -z "$NOSKILL" ] || return 0; [ -f "$SKILL_SOURCE/SKILL.md" ] || { echo "Missing SKILL.md in AUDIT_SKILL_SOURCE" >&2; exit 2; }; if [ "$TOOL" = codex ]; then d="$1/.agents/skills"; else d="$1/.claude/skills"; fi; mkdir -p "$d/audit"; cp -r "$SKILL_SOURCE/." "$d/audit/"; }
 init() { (cd "$1" && git init -q -b main && git add . 2>/dev/null && git commit -qm "Initial state"); }
 mk() { R="$B/$1"; rm -rf "$R"; cp -r "$SRC/acceptance/fixture" "$R"; skill "$R"; init "$R"; }
 mkweb() { R="$B/$1"; rm -rf "$R"; cp -r "$SRC/acceptance/fixture-web" "$R"; skill "$R"; init "$R"; }
@@ -441,6 +442,13 @@ EOF
   # --allow-empty: in a same-version suite the skill has not changed since case 79.
   skill "$R"; (cd "$R" && git add -- . ':!audits' && git commit -q --allow-empty -m "Update the audit skill")
   cx c79 s2b ""
+  ;;
+80|81|82|83|84|85)
+  mkempty "c$CASE"
+  cp -r "$SRC/acceptance/fixture-validation/." "$R/"
+  (cd "$R" && git add . && git commit -qm "Validation fixture")
+  q=$(node -e 'process.stdout.write(require(process.argv[1])[process.argv[2]].prompt)' "$SRC/acceptance/validation-cases.json" "$CASE")
+  cx "c$CASE" run "$q"
   ;;
 nodegoat)
   pub nodegoat OWASP/NodeGoat c5cb68a7084e4ae7dcc60e6a98768720a81841e8; rm -rf "$R/app/views/tutorial"

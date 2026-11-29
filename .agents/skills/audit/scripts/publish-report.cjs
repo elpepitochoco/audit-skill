@@ -1,7 +1,7 @@
 'use strict';
 
 const { isUtf8 } = require('node:buffer');
-const { linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, writeFileSync } = require('node:fs');
+const { linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmdirSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { basename, dirname, extname, isAbsolute, join, relative, resolve } = require('node:path');
 
@@ -64,23 +64,8 @@ function publishReport(draft, destination, validate, forbid) {
         return candidate;
       } catch (error) {
         if (error.code === 'EEXIST') continue;
-      }
-      // Without hard links (FAT, some network shares), publishers reserve the name with a lock directory, then
-      // rename the complete file into place, so a reader never sees a partial report.
-      // shortcut: a non-publisher creating the same name between the check and the rename would be replaced.
-      const lock = `${candidate}.lock`;
-      try {
-        mkdirSync(lock);
-      } catch (error) {
-        if (error.code === 'EEXIST') continue;
-        throw error;
-      }
-      try {
-        if (lstatSync(candidate, { throwIfNoEntry: false })) continue;
-        renameSync(temporaryReport, candidate);
-        return candidate;
-      } finally {
-        rmdirSync(lock);
+        if (!['EPERM', 'ENOTSUP', 'ENOSYS', 'EXDEV'].includes(error.code)) throw error;
+        throw new Error(`Atomic no-overwrite publication requires hard links (${error.code ?? 'unknown error'}); draft retained. Use a supported filesystem or publish manually without overwriting.`);
       }
     }
   } finally {

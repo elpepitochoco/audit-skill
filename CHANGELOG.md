@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.10.1
+
+- Normalize finding headings in the shared section parser so tabs, accepted indentation and closing hashes preserve findings/statuses in JSON, SARIF and re-audit inventories. SARIF fallback locations use the same Markdown normalization.
+- Correct the negative authorization benchmark: browser/import require a nonempty string identity, while the deliberately vulnerable worker remains unchanged.
+- Usage ingestion rejects invalid token counters, cached input exceeding total input, and unsafe per-step sums. Explicit zero and valid provider accounting remain supported.
+- Add regressions for the three findings from the implementation verification, including quoted headings and documentary SARIF locations.
+- Publication names the hard-link limit only for EPERM, ENOTSUP, ENOSYS and EXDEV; other errors such as EACCES or ENOSPC keep their own message, and the draft is still retained.
+
+## 2.10.0
+
+- Candidates receive targeted counter-evidence review. Evidence qualification and optional independent validation use existing finding bullets; self-review is never labeled independent.
+- The existing traceability table also records Partial, Not checked and Blocked controls and repeated invariants across code, documents, data or process variants. Old report headings, finding IDs, statuses and baselines remain compatible.
+- Test relevance follows requirements through real behavior, assertions and results rather than test names or passing commands alone. Execution guidance distinguishes disposable copies from security sandboxes; interrupted work can resume from a private draft after verifying inputs.
+- Optional `report-json.cjs` exports checked Markdown with a versioned schema and source SHA-256, preserving prose evidence and coverage without another source of truth. Shared title parsing now accepts indentation already permitted by the report checker.
+- Six acceptance scenarios (80–85), deterministic fixture checks, prepared variant sources and repeat-summary tooling strengthen evaluation. The competitive study documents nine pinned source repositories, licensing checks, retained/rejected mechanisms, cost assumptions and unexecuted experimental work.
+- Benchmark scoring no longer credits a logging-only credential finding as a committed secret; explicit merged findings retain both credits. CLI results missing required usage counters are reported as missing instead of measured zero.
+- Publication now retains the draft and fails when hard links are unavailable. This removes a rename fallback that could overwrite a concurrently created report; use supported storage or manual no-overwrite publication.
+- Instruction limits remain 8,000 bytes per file; the aggregate allowance is 43,000 bytes for the added conditional rules. No new runtime dependency or mandatory agent/provider is introduced.
+
 ## 2.9.1
 
 - Documentation: acceptance results point to the published raw reports in `acceptance/runs/`; the README example identifies the current skill version.

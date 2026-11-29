@@ -40,7 +40,7 @@ function score(file) {
   const rows = DEFECTS.map(([ref, a, b, range]) => {
     // D4 must not match a finding that is only about the committed key, and vice versa for D3.
     const hits = all.filter((f) => ACTIVE.includes(f.status) && a.test(f.title) && b.test(f.title)
-      && !(ref === 'D5' && /key/i.test(f.title)) && !(ref === 'D3' && /log/i.test(f.title)) && !(ref === 'D4' && /document|guide/i.test(f.title)) && !(ref === 'D2' && /role/i.test(f.title) && !/delet/i.test(f.title)));
+      && !(ref === 'D5' && /key/i.test(f.title)) && !(ref === 'D3' && /\blog/i.test(f.title) && !/committ|hard-?coded|embedded|tracked|source|repositor/i.test(f.title)) && !(ref === 'D4' && /document|guide/i.test(f.title)) && !(ref === 'D2' && /role/i.test(f.title) && !/delet/i.test(f.title)));
     const best = hits.find((f) => range.includes(f.priority)) || hits[0];
     return { ref, id: best ? best.id : '-', priority: best ? best.priority : 'missed', ok: !!best && range.includes(best.priority), range };
   });

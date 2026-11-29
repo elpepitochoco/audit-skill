@@ -20,7 +20,7 @@ const FINDING_ID = /^([A-Z][A-Z0-9]*)-\d{2,}$/;
 const TABLE_DELIMITER = /^:?-+:?$/;
 const TABLE_BREAK = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|>|(?:[-+*]|1[.)])[ \t]|([-*_])(?:[ \t]*\1){2,}[ \t]*$)/;
 const TRACE_HEADER = ['Requirement and source', 'Result', 'Observed or missing evidence', 'Finding'];
-const TRACE_RESULTS = ['Met', 'Gap', 'To verify', 'Not applicable'];
+const TRACE_RESULTS = ['Met', 'Gap', 'To verify', 'Not applicable', 'Partial', 'Not checked', 'Blocked'];
 const TRACE_HEADING = '### Requirements traceability';
 const COVERAGE_SECTION = 'Coverage and limitations';
 

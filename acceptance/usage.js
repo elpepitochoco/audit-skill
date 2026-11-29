@@ -9,17 +9,20 @@ const fs = require('fs');
 const path = require('path');
 
 const KEYS = ['input', 'cached', 'fresh', 'output', 'turns'];
+const tokenCount = value => Number.isSafeInteger(value) && value >= 0;
 
 function claudeStep(text) {
   const run = JSON.parse(text);
-  const u = run.usage || {};
-  const fresh = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0);
-  const cached = u.cache_read_input_tokens || 0;
+  const { input_tokens: input, output_tokens: output, cache_creation_input_tokens: created = 0, cache_read_input_tokens: cached = 0 } = run.usage || {};
+  if (![input, output, created, cached].every(tokenCount)) return null;
+  const fresh = input + created;
+  const total = fresh + cached;
+  if (![fresh, total].every(tokenCount)) return null;
   return {
-    input: fresh + cached,
+    input: total,
     cached,
     fresh,
-    output: u.output_tokens || 0,
+    output,
     turns: run.num_turns || 0,
     seconds: Math.round((run.duration_ms || 0) / 1000),
   };
@@ -27,18 +30,23 @@ function claudeStep(text) {
 
 function codexStep(text) {
   const step = { input: 0, cached: 0, fresh: 0, output: 0, turns: 0, seconds: 0 };
+  let measured = false;
   for (const line of text.split(/\r?\n/)) {
     if (!line.startsWith('{')) continue;
     let event;
     try { event = JSON.parse(line); } catch { continue; }
     if (event.type === 'item.completed' && event.item?.type === 'command_execution') step.turns++;
-    if (event.type !== 'turn.completed' || !event.usage) continue;
-    step.input += event.usage.input_tokens || 0;
-    step.cached += event.usage.cached_input_tokens || 0;
-    step.output += event.usage.output_tokens || 0;
+    if (event.type !== 'turn.completed') continue;
+    const { input_tokens: input, output_tokens: output, cached_input_tokens: cached = 0 } = event.usage || {};
+    if (![input, output, cached].every(tokenCount) || cached > input) return null;
+    measured = true;
+    step.input += input;
+    step.cached += cached;
+    step.output += output;
+    if (![step.input, step.cached, step.output].every(tokenCount)) return null;
   }
   step.fresh = step.input - step.cached;
-  return step;
+  return measured ? step : null;
 }
 
 function usage(logs) {

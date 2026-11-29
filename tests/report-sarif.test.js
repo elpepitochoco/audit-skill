@@ -86,3 +86,15 @@ test('the location comes from Observed and keeps the link encoding', () => {
   const [key] = toSarif(text).runs[0].results;
   assert.deepEqual(key.locations[0].physicalLocation.artifactLocation.uri, 'src/my%20file.js');
 });
+
+test('normalized finding headings preserve active, fixed and planned status without importing quoted headings', () => {
+  const text = report.replace(/^### (.+)$/gm, '   ###\t$1 ###');
+  const results = toSarif(text).runs[0].results;
+  assert.deepEqual(results.map(r => r.partialFingerprints.auditFindingId), ['GEN-01', 'GEN-02', 'GEN-04']);
+  assert.deepEqual(results.map(r => r.properties.status), ['New', 'Still present', 'Planned later']);
+  const example = readFileSync(join(__dirname, '..', 'examples/2026-11-26_10-00-00-publications.md'), 'utf8')
+    .replace('### PUB-01', '   ###\tPUB-01');
+  const [documentary] = toSarif(example).runs[0].results;
+  assert.equal(documentary.locations[0].physicalLocation.region?.startLine,
+    example.split('\n').findIndex(line => line.includes('###\tPUB-01')) + 1);
+});

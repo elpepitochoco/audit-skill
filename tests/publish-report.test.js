@@ -248,7 +248,7 @@ test('keeps a draft that lives outside the temp folder', async (t) => {
   assert.equal(readFileSync(join(directory, 'audits', reportName), 'utf8'), completeReport);
 });
 
-test('publishes without overwriting when the file system has no hard links', async (t) => {
+test('retains the draft and existing reports when atomic no-overwrite publication is unavailable', async (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'audit-publish-'));
   t.after(() => rmSync(directory, { recursive: true }));
   const noLinks = join(directory, 'no-links.cjs');
@@ -258,9 +258,24 @@ test('publishes without overwriting when the file system has no hard links', asy
   const draft = join(directory, 'draft.md');
   writeFileSync(draft, completeReport);
 
-  const { stdout } = await run(process.execPath, ['-r', noLinks, publisher, '--check', draft, join(directory, 'audits', reportName)]);
-  assert.equal(stdout.trim(), join(directory, 'audits', reportName.replace('.md', '-2.md')));
+  await assert.rejects(run(process.execPath, ['-r', noLinks, publisher, '--check', draft, join(directory, 'audits', reportName)]), {
+    stderr: /publication requires hard links.*draft retained/,
+  });
   assert.equal(readFileSync(join(directory, 'audits', reportName), 'utf8'), 'earlier report\n');
-  assert.equal(readFileSync(stdout.trim(), 'utf8'), completeReport);
-  assert.deepEqual(readdirSync(join(directory, 'audits')).sort(), [reportName, reportName.replace('.md', '-2.md')].sort(), 'no lock or temporary file is left');
+  assert.equal(readFileSync(draft, 'utf8'), completeReport);
+  assert.deepEqual(readdirSync(join(directory, 'audits')), [reportName], 'no lock, partial report or temporary file is left');
+});
+
+test('reports other link errors as themselves and still retains the draft', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'audit-publish-'));
+  t.after(() => rmSync(directory, { recursive: true }));
+  const denied = join(directory, 'denied.cjs');
+  writeFileSync(denied, `require('node:fs').linkSync = () => { throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' }); };`);
+  const draft = join(directory, 'draft.md');
+  writeFileSync(draft, completeReport);
+  const failure = await run(process.execPath, ['-r', denied, publisher, '--check', draft, join(directory, 'audits', reportName)]).catch(e => e);
+  assert.match(failure.stderr, /permission denied/);
+  assert.doesNotMatch(failure.stderr, /hard links/);
+  assert.equal(readFileSync(draft, 'utf8'), completeReport);
+  assert.deepEqual(readdirSync(join(directory, 'audits')), []);
 });

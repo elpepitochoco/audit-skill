@@ -8,7 +8,7 @@ const test = require('node:test');
 
 const skill = join(__dirname, '..', '.agents', 'skills', 'audit');
 const MAX_FILE = 8000;
-const MAX_TOTAL = 39000;
+const MAX_TOTAL = 43000; // 2.10: targeted validation and coverage/resume rules, no mandatory runtime.
 
 test('SKILL.md and each reference stay within the size budget', () => {
   const files = [join(skill, 'SKILL.md'), ...readdirSync(join(skill, 'references')).map((f) => join(skill, 'references', f))];

@@ -6,6 +6,9 @@
 - Name: `YYYY-MM-DD_HH-mm-ss-<scope>.md` in local time, for example `2026-11-21_14-32-08-general.md`. `<scope>` is a short kebab-case slug of the resolved scope (`general` for a full audit).
 - Publish only the complete report. When `scripts/` is installed and Node.js 18.14 or later is available, write the draft in the system temp folder and run `node <skill-dir>/scripts/publish-report.cjs --check [--forbid <regex>]... <draft-file> <target-root>/audits/<intended-filename>.md`. It fills a Summary counts row written as `| auto | auto | auto | auto | auto |` from the active findings, refuses a draft with an unfilled `<fill: …>` placeholder from `report-skeleton.cjs`, checks the format, picks a free name, prints the published path and removes the draft. Fix any reported error and retry; use the printed path in chat.
 - Otherwise write UTF-8 without a byte order mark and never overwrite a report: on collision use `-2`, `-3`, … before `.md`, with a no-overwrite file operation.
+- Without hard links, publication fails and keeps the draft; use supported storage or manual no-overwrite publication.
+
+Optional JSON (`report-json.cjs`, `report.schema.json`) derives from checked Markdown: metadata/findings, Markdown evidence/coverage and source SHA-256. Regenerate exports; never edit or use them as baselines. The helper checks Markdown; consumers validate JSON with their own tools. Carried evidence stays linked.
 
 ## Required content, in this order
 

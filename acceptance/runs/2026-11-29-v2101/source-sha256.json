@@ -1,0 +1,238 @@
+[
+  {
+    "file": ".agents/skills/audit/references/validation.md",
+    "sha256": "2ca151e2dfec7c459cfd9e3685c4df737944b453b21e882e7129f1ad552ade12"
+  },
+  {
+    "file": ".agents/skills/audit/report.schema.json",
+    "sha256": "7e943aba3573bd7483fa636b299f5256e5e6d7c198c33c0e199b702d619151ed"
+  },
+  {
+    "file": ".agents/skills/audit/scripts/report-json.cjs",
+    "sha256": "517bdcc918607fffc74f522217f5b95e2f14d99f33eff1b2176064f4f99c4c56"
+  },
+  {
+    "file": "acceptance/fixture-validation/policy.md",
+    "sha256": "208f793ce0d6b2cfe136a1de1ab3a1b1537c8d0e02ff6f996aaef61aaaa8631a"
+  },
+  {
+    "file": "acceptance/fixture-validation/publications.md",
+    "sha256": "7b24d826de4daccf6034fd64aaaccf1d8bda774bcac29d9f60cc99a09543082d"
+  },
+  {
+    "file": "acceptance/fixture-validation/service.cjs",
+    "sha256": "9f235cb4204b028011b003172a58d5b47d2c4049fd5d8360707533844ac94bff"
+  },
+  {
+    "file": "acceptance/fixture-validation/service.test.cjs",
+    "sha256": "9ce5754ee09cef4672d96cf7c00cdfb2873e442b7b2e6474a6b8d5906c45bc74"
+  },
+  {
+    "file": "acceptance/fixture-validation/settings.cjs",
+    "sha256": "70dfe8dad5d750aee3cc594e295b2da098ac6f26c32e00bedfe4947c91cc0169"
+  },
+  {
+    "file": "acceptance/fixture-validation/worker.test.cjs",
+    "sha256": "56666c90aa2c45846d68a870da0a8f26be898414d825c61a8f858540ec7372c8"
+  },
+  {
+    "file": "acceptance/methodology.md",
+    "sha256": "570e6c0b78cd68c335baba7ea72a7bbe0dab47fbb4ccd08a244a34c1a2abf895"
+  },
+  {
+    "file": "acceptance/summarize.js",
+    "sha256": "852a2b233c8bfdb1e669dc90813b20f152604557f1c7878d2cd137283c0c5408"
+  },
+  {
+    "file": "acceptance/summarize.test.js",
+    "sha256": "f2a5a5e6e4fae9462705180d7bda12f4b151e8203317e0ff42db0aeece3b4a43"
+  },
+  {
+    "file": "acceptance/validation-cases.json",
+    "sha256": "2a7685c39ac39888d889d2af8241ed398239eaaeb91426f7482f39119fa49985"
+  },
+  {
+    "file": "acceptance/validation-fixture.test.js",
+    "sha256": "5311ee7fd4de23de80ed73e325241fe6b4412ff6f547f24f7e098b08d74b859a"
+  },
+  {
+    "file": "docs/competitive-analysis.md",
+    "sha256": "ebc9bff5ac482f84cf09c51d4bf1b5fb7ff2acccc8c814c9f3c13fdbabf768ca"
+  },
+  {
+    "file": "tests/report-json.test.js",
+    "sha256": "3b7fa7187b1306531405d597284a50c8eae9aec54de19b78f06139aa19a05fd2"
+  },
+  {
+    "file": ".agents/skills/audit/SKILL.md",
+    "sha256": "8c2565b8c1b7e88505ad2d8d5f00e16d64a73fff386ddf501b5af87d4142a8f2"
+  },
+  {
+    "file": ".agents/skills/audit/references/criteria.md",
+    "sha256": "3f04d936d5ea7805f1d02a466608594cf751eb231eb6f5c7bab0417503786056"
+  },
+  {
+    "file": ".agents/skills/audit/references/git-scope.md",
+    "sha256": "477c6998a4a6cac74bd96c07d23a3f07eb45f61d4049aa498a8ae599fa85e2d8"
+  },
+  {
+    "file": ".agents/skills/audit/references/report.md",
+    "sha256": "fe05e9d79c57cb4d62c1fa28f0c1065b90452e3d19b7f4d48b2f91861766c9a1"
+  },
+  {
+    "file": ".agents/skills/audit/references/requirements.md",
+    "sha256": "817bd39279cf4c14676f699b5b961547e77ae2da71e0949fcc6b77b0bbfd15a0"
+  },
+  {
+    "file": ".agents/skills/audit/references/special-cases.md",
+    "sha256": "012ac2d3ba2edf42b589a14bcc5b3ed6c531d1b0b6de3fd0d10a511fff966a0a"
+  },
+  {
+    "file": ".agents/skills/audit/references/tracking.md",
+    "sha256": "206adf2f002da8d9ed49deb80cdf4302f18c68aec17016b547a46a77132a4c77"
+  },
+  {
+    "file": ".agents/skills/audit/scripts/baseline-delta.cjs",
+    "sha256": "4eb3632bf3173bbe1a538b504d0d1102490788d65016e820092f82da7201dd1a"
+  },
+  {
+    "file": ".agents/skills/audit/scripts/check-report.cjs",
+    "sha256": "fffed3b8b0e075f21cb3006ea1a07080e196142ebef5554631155281f43f1c93"
+  },
+  {
+    "file": ".agents/skills/audit/scripts/list-baseline-candidates.cjs",
+    "sha256": "9fb880f868445c925771ecdd436b77667ef6214da38718aec4fdfece07e07489"
+  },
+  {
+    "file": ".agents/skills/audit/scripts/publish-report.cjs",
+    "sha256": "8abcae746532b7399409d74ed3b8ef95e3738b17cc30705df112dd5e1e721ce9"
+  },
+  {
+    "file": ".agents/skills/audit/scripts/report-markdown.cjs",
+    "sha256": "56b94d5f2bd0d1fea4f4fff1801f78312af3eb880cd56b945b4086162846fe58"
+  },
+  {
+    "file": ".agents/skills/audit/scripts/report-name.cjs",
+    "sha256": "d74f3b165ec839d0334d321d3d82df2d523869d8dab3eb4dd8e8ab460068538c"
+  },
+  {
+    "file": ".agents/skills/audit/scripts/report-sarif.cjs",
+    "sha256": "e85312cfd0ccb52de8002897e248f0a1df9fa8c68ab623ba3e397117eff5be82"
+  },
+  {
+    "file": ".agents/skills/audit/scripts/report-skeleton.cjs",
+    "sha256": "fb4ec01faae84726cc39d2057fdd9dfbf026370f8a22b9266c0c18914f4f71e4"
+  },
+  {
+    "file": ".agents/skills/audit/scripts/scan.cjs",
+    "sha256": "97b030f2dafdc00beed76bc703125d359cfe195e334a0ccd701ca66dd8c2282d"
+  },
+  {
+    "file": ".github/workflows/test.yml",
+    "sha256": "29f2b79a1e1e6bd2dd471f6c9af433db2b937431c8b9691063c7e9f87f7ae41c"
+  },
+  {
+    "file": "CHANGELOG.md",
+    "sha256": "b99a17835e17992fef01db1754e1544edd04e8c352f926d19d40d67bf6e993ea"
+  },
+  {
+    "file": "CONTRIBUTING.md",
+    "sha256": "96bfe6b0e5d049cc1d73f82099e1069f1967434888b0a8b727ace926960aae5e"
+  },
+  {
+    "file": "README.md",
+    "sha256": "e74b742635962f58f278e9954946fda7147bdf04cf34267acd23be3d0553bdf4"
+  },
+  {
+    "file": "acceptance/README.md",
+    "sha256": "a037a835aba47c670d25be6e6d223d878662925297bc14b62053f91259000a81"
+  },
+  {
+    "file": "acceptance/RESULTS.md",
+    "sha256": "d8233bbbc7396eb21fe3c2ac861eafed3ba1ccf55c8e83ca45210b4dcefc37fc"
+  },
+  {
+    "file": "acceptance/archive-format-rejections.txt",
+    "sha256": "3b2aff7b71c019fdf119e073aa300173fe5b108bfb3d33beb72be40062a0ac12"
+  },
+  {
+    "file": "acceptance/archive-format.test.js",
+    "sha256": "76801e511e1ab4743fd8766f570e10293060b32139dee0d8e7d7edd07efe0b53"
+  },
+  {
+    "file": "acceptance/check-report.js",
+    "sha256": "a77dcc3ecba34447614de5cb7794920b34baab04e1b7334424698c5185b628f5"
+  },
+  {
+    "file": "acceptance/public.md",
+    "sha256": "7b304fc403beadcf7d9cef97198c933fe512b7469e3a3561970db7235338f501"
+  },
+  {
+    "file": "acceptance/run.sh",
+    "sha256": "a26fb2d18d0bf6ab6a6d9d7f500ef34c8d200e5ccbacb00fd8cf8a87f19b0c5d"
+  },
+  {
+    "file": "acceptance/run.test.js",
+    "sha256": "92a44ef1e8387a143182dfc6accb98e82dd79cee1d3574c9c5ae614847a17822"
+  },
+  {
+    "file": "acceptance/score-case1.js",
+    "sha256": "c3842494fe2895839672d95d34ded7f8aafcaeb76cab8a4fc29c7065b2b9e405"
+  },
+  {
+    "file": "acceptance/score-case1.test.js",
+    "sha256": "518873c16763a9edf4db83194df65ca631129a876a1beaec5c0465c6fe5317ed"
+  },
+  {
+    "file": "acceptance/score-public.js",
+    "sha256": "e31190aecd518106116a6888ec51f87cc61b5796feb4b0f98f9d5b2fd340b520"
+  },
+  {
+    "file": "acceptance/score-public.test.js",
+    "sha256": "9093d7cf7ddc78530ce1d44581791e038c8194d7f4488a2c027d522443ecd7ab"
+  },
+  {
+    "file": "acceptance/usage.js",
+    "sha256": "6a2fe5ed878233cc6b1b670eea57481ea06ee510149ad2751e70fe15de0ee108"
+  },
+  {
+    "file": "acceptance/usage.test.js",
+    "sha256": "778ba5b7f3355aed48c1300401522b9cb27b4767916cccf9265403bd722e00f2"
+  },
+  {
+    "file": "examples/2026-11-26_10-00-00-publications.md",
+    "sha256": "73060b84311ff1df532eb141811c78a1aa2c2f5cddab43d75dd055d33d100486"
+  },
+  {
+    "file": "tests/baseline-delta.test.js",
+    "sha256": "375c309afcdd2e3983e638db2f0ee788cd773ab6d088405cbf0fc8b0184e1db5"
+  },
+  {
+    "file": "tests/check-report.test.js",
+    "sha256": "062a01c969e255e65a97887784844f99c6957509f798de120ffcc9de7f4cb4c4"
+  },
+  {
+    "file": "tests/list-baseline-candidates.test.js",
+    "sha256": "43d183ad34f5f1498e5c13ace6b43330d116846e8d986763fb898dba54c1ae12"
+  },
+  {
+    "file": "tests/publish-report.test.js",
+    "sha256": "1346a90319ea9d709b0cdb7de82452f7f2ca03fd3141fdb683e19c365683dd79"
+  },
+  {
+    "file": "tests/report-sarif.test.js",
+    "sha256": "7c8c764bf1b463f2aea545e1d44eecd05b22c036813acd5bf2a7ce0b44f5ee6e"
+  },
+  {
+    "file": "tests/report-skeleton.test.js",
+    "sha256": "faffa22f5fc3a0d8d342ec3f10e73f93e961f56cc3d9a64d89fca1cbe688c67c"
+  },
+  {
+    "file": "tests/scan.test.js",
+    "sha256": "ad652f8a98107af92544bf6c5584d149bf1b8a1b6631ab99d2d7d2952466901a"
+  },
+  {
+    "file": "tests/skill-size.test.js",
+    "sha256": "138a7e3505d2bb173860d667f422ad963f2938bf1a8a0c6412cb54186c34aaa9"
+  }
+]

@@ -1,0 +1,45 @@
+[
+  {
+    "name": "tab heading",
+    "checkerErrors": [],
+    "findings": [
+      {
+        "id": "PUB-01",
+        "status": "New"
+      }
+    ],
+    "sarifResults": 1,
+    "sarifLine": 19
+  },
+  {
+    "name": "closing hashes",
+    "checkerErrors": [],
+    "findings": [
+      {
+        "id": "PUB-01",
+        "status": "New"
+      }
+    ],
+    "sarifResults": 1,
+    "sarifLine": 19
+  },
+  {
+    "name": "absent identities",
+    "browser": 403,
+    "import": 403,
+    "worker": 200
+  },
+  {
+    "name": "invalid counters",
+    "result": [
+      {
+        "step": "cache",
+        "missing": true
+      },
+      {
+        "step": "negative",
+        "missing": true
+      }
+    ]
+  }
+]

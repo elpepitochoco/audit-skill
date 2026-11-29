@@ -31,3 +31,9 @@ Record the population size if known, how many records were checked and how they 
 ## A check that stops early
 
 If a check stops before evaluating the criterion, record the setup failure and the missing evidence. Leave the criterion unverified unless independent evidence settles it.
+
+## Resume an interrupted audit
+
+Keep an incomplete draft privately outside the target, never as a finished baseline in `audits/`. Record target path, branch/commit, local content changes including untracked files, scope, criteria/version/reference hashes, coverage, candidates and pending validations. Store no sensitive raw data.
+
+On resume, compare target and criteria: status alone does not identify content. Reuse checks only when inputs/context match; re-check affected or unidentifiable evidence and external facts. If state is unavailable, preserve the draft and start a new audit, explaining why. Publish a complete report recording unfinished checks; preserve useful evidence before cleanup. This continuation is not a differential re-audit.
