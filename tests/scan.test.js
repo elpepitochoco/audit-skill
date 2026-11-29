@@ -286,3 +286,62 @@ test('stops reading the history at its byte limit and says so', async (t) => {
   const { historyNote } = await scan(root, [], { maxHistoryBytes: 400 });
   assert.match(historyNote, /^stopped after 0 MB of patches, at commit [0-9a-f]+ /);
 });
+
+test('lists high-entropy values as weaker leads and leaves digests, IDs, paths and lock files alone', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'audit-scan-'));
+  t.after(() => rmSync(root, { recursive: true }));
+  const random = 'q7Xv2LmR9tKp4WzB8nYc3HdJ6sFa'; // 28 chars, no known format
+  writeFileSync(join(root, 'config.js'), [
+    `const vendorKey = "${random}";`,
+    `const sha = '${'ab12'.repeat(16)}';`,
+    "const id = '123e4567-e89b-12d3-a456-426614174000';",
+    "const route = '/crypto-00/BenchmarkTest00123';",
+    "const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';",
+    "const name = 'getUserAccountSettingsHandler';",
+    `const pkg = { integrity: "sha512-${random}" };`,
+    "const wallet = '0x71C7656EC7ab88b098defB751B7401B5f6d8976F';",
+  ].join('\n'));
+  writeFileSync(join(root, 'settings.env.example'), `PAYMENT_SECRET=${random}x9\n`);
+  writeFileSync(join(root, 'package-lock.json'), `{"x": "${random}"}\n`);
+  writeFileSync(join(root, 'token.js'), `const t = 'ghp_${'x'.repeat(36)}';\n`);
+
+  const out = run(root, '--checks=secrets', '.').stdout;
+  const leads = out.split('## High-entropy strings (weaker leads)\n')[1].split('\n\n')[0];
+  assert.equal(leads, '- config.js:1 high-entropy string (28 chars, 4.8 bits per char)\n- settings.env.example:1 high-entropy string (30 chars, 4.8 bits per char)');
+  assert.doesNotMatch(out, new RegExp(random), 'values are never printed');
+  assert.match(out, /token\.js:1 GitHub token/, 'a known format stays in its own section');
+
+  const off = run(root, '--checks=secrets', '--no-entropy', '.').stdout;
+  assert.doesNotMatch(off, /High-entropy strings/);
+  assert.match(off, /with no entropy check \(--no-entropy\)\./);
+  assert.match(off, /token\.js:1 GitHub token/, 'known formats are still checked');
+
+  const excluded = run(root, '--checks=secrets', '--exclude=settings.env.example', '.').stdout;
+  assert.match(excluded, /config\.js:1 high-entropy string/);
+  assert.doesNotMatch(excluded, /settings\.env\.example:1/, 'an excluded file gives no entropy lead');
+});
+
+test('flags focus order, context changes and image links in HTML, once per page and pattern', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'audit-scan-'));
+  t.after(() => rmSync(root, { recursive: true }));
+  const nav = (alt) => `<a href="home.html"><img src="nav_home.gif"${alt}></a>\n`;
+  const page = (title, alt) => `<html lang="en"><head><title>${title}</title></head><body>\n${nav(alt)}`
+    + '<a href="javascript:go()" onFocus="blur();">x</a>\n<a href="a.html" onfocus="this.blur()">y</a>\n'
+    + '<select onchange="location.href = this.value;"></select>\n<input tabindex="3">\n</body></html>\n';
+  writeFileSync(join(root, 'one.html'), page('City', ''));
+  writeFileSync(join(root, 'two.html'), page('City', ' alt="Home"'));
+  writeFileSync(join(root, 'ok.html'), '<html lang="en"><head><title>Ok</title></head><body><nav><a href="#m">Skip</a></nav><main id="m"><a href="x.html">Home</a><select onchange="update(this)"></select><input tabindex="0"></main></body></html>\n');
+
+  const result = run(root, '--checks=html', '.');
+  assert.equal(result.status, 0, result.stderr);
+  const out = result.stdout;
+  assert.match(out, /- one\.html: no main landmark/);
+  assert.match(out, /- one\.html:3 onfocus handler removes focus or changes context \(2 lines: 3, 4\)/);
+  assert.match(out, /- one\.html:5 onchange handler changes context on input\n/);
+  assert.match(out, /- one\.html:3 link target is javascript:/);
+  assert.match(out, /- one\.html:6 positive tabindex/);
+  assert.match(out, /- one\.html:2 1 links hold only an image, 1 with no text alternative/);
+  assert.match(out, /- one\.html, two\.html: same page title/);
+  assert.match(out, /image links to home\.html with 2 different text alternatives/);
+  assert.doesNotMatch(out, /ok\.html/);
+});

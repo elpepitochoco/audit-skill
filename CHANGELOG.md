@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Pre-scan: high-entropy quoted values in the current tree as weaker secret leads, with lock files, vendored code, digests, UUIDs and paths left out; `--no-entropy` turns them off and `--exclude` applies to them. The `html` check adds positive `tabindex`, focus and change handlers that move or submit, `javascript:` links, pages without a `main` landmark and, across pages, shared titles, image-only links and one link target named differently.
+- `examples/github-actions/` audits a pull request diff in GitHub Actions, uploads SARIF to code scanning and can comment the Summary, with the prompt-injection limits it needs.
+
 ## 2.10.1
 
 - Normalize finding headings in the shared section parser so tabs, accepted indentation and closing hashes preserve findings/statuses in JSON, SARIF and re-audit inventories. SARIF fallback locations use the same Markdown normalization.

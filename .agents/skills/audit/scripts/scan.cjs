@@ -3,7 +3,7 @@
 // Read-only pre-scan: prints leads for checks the references already require
 // (secrets in the tree and the Git history, documented commands and links, pinned
 // dependencies, vendored code, tested files) and the file count for Coverage.
-// Usage: node scan.cjs [--checks=<list>] [--exclude=<path-prefix>] <target-root> [<path-prefix>...]
+// Usage: node scan.cjs [--checks=<list>] [--exclude=<path-prefix>] [--no-entropy] <target-root> [<path-prefix>...]
 // Per-file problems go under Not scanned.
 
 const { spawn, spawnSync } = require('node:child_process');
@@ -34,6 +34,49 @@ const SECRET_PATTERNS = [
   ['credentials in URL', /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@'"]+:[^\s@/'"]+@/i, () => 'user:password@'],
   ['assigned secret', /\b(?:api[_-]?key|secret|password|passwd|token|private[_-]?key)\w*["']?\s*[:=]\s*["']([^"'\s]{8,})["']/i, (v) => `${v.length} chars`],
 ];
+
+// High-entropy quoted values: weaker leads for token formats the patterns above do not name.
+const MAX_ENTROPY_LEADS = 20;
+const ENTROPY_SKIP = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lock|Cargo\.lock|poetry\.lock|Pipfile\.lock|Gemfile\.lock|composer\.lock|go\.sum|uv\.lock)$|\.(?:svg|map|min\.js|min\.css|snap)$/i;
+const HASH_CONTEXT = /\b(?:integrity|sha\d*|md5|hash|checksum|digest|commit|etag|nonce|uuid|fingerprint)\b/i;
+
+function entropy(value) {
+  const counts = {};
+  for (const c of value) counts[c] = (counts[c] ?? 0) + 1;
+  return Object.values(counts).reduce((sum, n) => sum - (n / value.length) * Math.log2(n / value.length), 0);
+}
+
+// Returns { length, bits } for a quoted value that looks random, else null. Hex digests, UUIDs,
+// identifiers and paths are left out: they are high-entropy but not secrets.
+function randomLooking(value) {
+  if (value.length < 24 || value.length > 200) return null;
+  // Public by nature: alphabets, wallet addresses and content IDs.
+  if (/abcdefgh|ABCDEFGH|01234567/.test(value) || /^0x[0-9a-f]+$/i.test(value)) return null;
+  if (/^Qm[1-9A-HJ-NP-Za-km-z]{44}$|^[13][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(value)) return null;
+  if (/^[0-9a-f]+$/i.test(value)) {
+    if ([32, 40, 64, 128].includes(value.length) || !/\d/.test(value) || !/[a-f]/i.test(value)) return null;
+    const bits = entropy(value);
+    return bits > 3.2 ? { length: value.length, bits } : null;
+  }
+  if (!/^[A-Za-z0-9+/_=-]+$/.test(value) || !/[a-z]/.test(value) || !/[A-Z]/.test(value) || !/\d/.test(value)) return null;
+  // A UUID, or a path: base64 rarely has slashes without + or = and with no one-character segment.
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(value)) return null;
+  if (value.includes('/') && !/[+=]/.test(value) && value.split('/').filter(Boolean).every((s) => s.length > 1)) return null;
+  const bits = entropy(value);
+  return bits > 4.2 ? { length: value.length, bits } : null;
+}
+
+function entropyLeads(file, lines, known, out) {
+  if (ENTROPY_SKIP.test(file)) return;
+  lines.forEach((line, i) => {
+    if (HASH_CONTEXT.test(line)) return;
+    for (const m of line.matchAll(/["'`]([^"'`\s]{24,200})["'`]|^\s*[A-Z][A-Z0-9_]*\s*=\s*([^\s"'#]{24,200})\s*$/g)) {
+      const value = m[1] ?? m[2];
+      const hit = !known.has(value) && randomLooking(value);
+      if (hit) out.entropy.push(`${file}:${i + 1} high-entropy string (${hit.length} chars, ${hit.bits.toFixed(1)} bits per char)`);
+    }
+  });
+}
 
 function git(root, args) {
   const r = spawnSync('git', ['--no-optional-locks', '-C', root, ...args], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
@@ -210,7 +253,13 @@ const DOCKERFILE = /(?:^|\/)(?:Dockerfile|Containerfile)(?:\.[\w-]+)?$|\.Dockerf
 const ENV_FILE = /(?:^|\/)\.env(?:\.(?!example$|sample$|template$|dist$)[\w-]+)?$/;
 const HTML = /\.html?$/i;
 const CONFIG_CHECKS = [['ci', WORKFLOW], ['containers', DOCKERFILE], ['secrets', ENV_FILE], ['html', HTML]];
-const SECRET_NAME = /(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|CREDENTIALS?)/i;
+const HTML_LEADS = [
+  [/\btabindex\s*=\s*["']?[1-9]/i, 'positive tabindex: focus order may not follow the reading order'],
+  [/\bonfocus\s*=\s*["'][^"']*(?:blur|location|submit|open)\b/i, 'onfocus handler removes focus or changes context'],
+  [/\bonchange\s*=\s*["'][^"']*(?:location|submit|open)\b/i, 'onchange handler changes context on input'],
+  [/<a\s[^>]*href\s*=\s*["']?javascript:/i, 'link target is javascript:, not a real link'],
+];
+const SECRET_NAME =/(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|CREDENTIALS?)/i;
 
 // CI workflows, container files, committed environment files and HTML pages: configuration
 // mistakes a reader skims over. Each line is a lead under criteria.md's Security or Accessibility rows.
@@ -253,8 +302,45 @@ function checkConfig(kind, file, text, out) {
   } else if (kind === 'secrets') {
     out.envFiles.push(`${file}: environment file in the target`);
   } else if (/<html[\s>]/i.test(text)) {
-    if (!/<title[^>]*>\s*\S[\s\S]*?<\/title>/i.test(text)) out.pages.push(`${file}: no page title`);
+    const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(text)?.[1].replace(/\s+/g, ' ').trim();
+    if (!title) out.pages.push(`${file}: no page title`);
+    else out.titles.push([title.toLowerCase(), file]);
     if (!/<html[^>]*\slang\s*=\s*["']?\w/i.test(text)) out.pages.push(`${file}: no page language`);
+    if (/<nav[\s>]|<a\s/i.test(text) && !/<main[\s>]|role\s*=\s*["']?main/i.test(text)) out.pages.push(`${file}: no main landmark, check for a way to skip repeated blocks`);
+    // One lead per file and pattern, with its lines, so a page that repeats a pattern costs one line.
+    for (const [pattern, lead] of HTML_LEADS) {
+      const at = lines.flatMap((line, i) => (pattern.test(line) ? [i + 1] : []));
+      if (at.length) out.pages.push(`${file}:${at[0]} ${lead}${at.length > 1 ? ` (${at.length} lines: ${at.slice(0, 8).join(', ')}${at.length > 8 ? ', …' : ''})` : ''}`);
+    }
+    // Links whose only content is an image: candidates for images of text and for names that differ across pages.
+    for (const m of text.matchAll(/<a\s[^>]*href\s*=\s*["']?([^"'\s>]+)[^>]*>\s*<img\b([^>]*)>\s*<\/a>/gi)) {
+      const alt = /\balt\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(m[2]);
+      const name = (alt?.[1] ?? alt?.[2] ?? alt?.[3] ?? '').trim();
+      const line = text.slice(0, m.index).split('\n').length;
+      out.imageLinks.push([m[1], name, `${file}:${line}`]);
+    }
+  }
+}
+
+// Cross-page HTML leads: one title shared by several pages, and one link target named differently across pages.
+function crossPageLeads(out) {
+  const byTitle = new Map();
+  for (const [title, file] of out.titles) byTitle.set(title, [...(byTitle.get(title) ?? []), file]);
+  for (const files of byTitle.values()) if (files.length > 1) out.pages.push(`${files.join(', ')}: same page title`);
+  const byHref = new Map();
+  const byFile = new Map();
+  for (const [href, name, at] of out.imageLinks) {
+    const [file, line] = at.split(/:(?=\d+$)/);
+    byFile.set(file, [...(byFile.get(file) ?? []), [line, name]]);
+    if (!byHref.has(href)) byHref.set(href, new Map());
+    byHref.get(href).set(name, at);
+  }
+  for (const [file, links] of byFile) {
+    const unnamed = links.filter(([, name]) => !name).length;
+    out.pages.push(`${file}:${links[0][0]} ${links.length} links hold only an image${unnamed ? `, ${unnamed} with no text alternative` : ''}: check for images of text`);
+  }
+  for (const [href, names] of byHref) {
+    if (names.size > 1) out.pages.push(`${[...names.values()].join(', ')}: image links to ${href} with ${names.size} different text alternatives`);
   }
 }
 
@@ -266,13 +352,13 @@ function matchesPrefix(file, prefixes) {
   return prefixes.some((p) => file === p || file.startsWith(p.replace(/\/?$/, '/')));
 }
 
-async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, checks, exclude = [] } = {}) {
+async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, checks, exclude = [], entropy = true } = {}) {
   const enabled = new Set(checks ?? CHECKS);
   const inGit = git(root, ['rev-parse', '--is-inside-work-tree']) !== null;
   const all = listFiles(root, inGit);
   const files = all.filter((f) => (!prefixes.length || matchesPrefix(f, prefixes)) && !matchesPrefix(f, exclude));
   const fileSet = new Set(all);
-  const out = { secrets: [], history: [], commands: [], links: [], deps: [], ci: [], containers: [], envFiles: [], pages: [], vendored: [], unread: [], untested: [] };
+  const out = { secrets: [], history: [], commands: [], links: [], deps: [], ci: [], containers: [], envFiles: [], entropy: [], pages: [], titles: [], imageLinks: [], vendored: [], unread: [], untested: [] };
   const current = new Set();
   const texts = new Map();
   for (const file of files) {
@@ -291,12 +377,18 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
       if (skip) { out.unread.push(`${file} (${skip})`); continue; }
       // Only test texts are needed later; keeping every file would hold the whole tree in memory.
       if (test) texts.set(file, text);
-      if (enabled.has('secrets')) text.split(/\r?\n/).forEach((line, i) => {
-        for (const hit of findSecrets(line)) {
-          current.add(hit.value);
-          out.secrets.push(`${file}:${i + 1} ${hit.type} (${hit.masked})`);
-        }
-      });
+      if (enabled.has('secrets')) {
+        const lines = text.split(/\r?\n/);
+        const known = new Set();
+        lines.forEach((line, i) => {
+          for (const hit of findSecrets(line)) {
+            current.add(hit.value);
+            known.add(hit.value);
+            out.secrets.push(`${file}:${i + 1} ${hit.type} (${hit.masked})`);
+          }
+        });
+        if (entropy && !VENDOR.test(file)) entropyLeads(file, lines, known, out);
+      }
       if (docs) checkDocs(root, file, text, out);
       if (dependencies) checkDependencies(file, text, fileSet, out);
       if (checkConfiguration) checkConfig(config, file, text, out);
@@ -305,6 +397,7 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
       out.unread.push(`${file} (${error.code || error.message})`);
     }
   }
+  crossPageLeads(out);
   let historyNote = null;
   if (inGit && enabled.has('secrets')) {
     const { hits, error, stoppedAt } = await historySecrets(root, prefixes, current, maxHistoryBytes, exclude);
@@ -324,7 +417,7 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
       if (!new RegExp(`\\b${stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(testText)) out.untested.push(f);
     }
   }
-  return { inGit, files, tests, sources, out, historyNote };
+  return { inGit, files, tests, sources, out, historyNote, entropy };
 }
 
 function section(title, lines, empty = 'none') {
@@ -342,7 +435,7 @@ function section(title, lines, empty = 'none') {
   return `## ${title}\n${shown.length ? shown.join('\n') : empty}\n`;
 }
 
-function format(root, prefixes, { inGit, files, tests, sources, out, historyNote }, checks, exclude) {
+function format(root, prefixes, { inGit, files, tests, sources, out, historyNote, entropy = true }, checks, exclude) {
   const enabled = new Set(checks ?? CHECKS);
   const byExt = {};
   for (const f of files) {
@@ -358,8 +451,12 @@ function format(root, prefixes, { inGit, files, tests, sources, out, historyNote
     `## Files\n- ${files.length} in scope${inGit ? ' (Git: tracked and untracked, ignored files excluded)' : ' (outside Git: directory walk)'}: ${exts || 'none'}\n` +
       (enabled.has('tests') ? `- ${sources.length} source files, ${tests.length} test files\n` : ''),
     // Says what an empty section does not prove, so it is not read as a clean bill.
-    enabled.has('secrets') && `Secret checks match ${SECRET_PATTERNS.length} known formats (${SECRET_PATTERNS.map(([t]) => t).join(', ')}), with no entropy check.\n`,
+    enabled.has('secrets') && `Secret checks match ${SECRET_PATTERNS.length} known formats (${SECRET_PATTERNS.map(([t]) => t).join(', ')})${entropy
+      ? ', plus high-entropy quoted values in the current tree only (lock files, vendored code, digests and UUIDs left out)'
+      : ', with no entropy check (--no-entropy)'}.\n`,
     enabled.has('secrets') && section('Secrets in the current tree', out.secrets),
+    enabled.has('secrets') && entropy && section('High-entropy strings (weaker leads)', out.entropy.slice(0, MAX_ENTROPY_LEADS)) +
+      (out.entropy.length > MAX_ENTROPY_LEADS ? `Note: ${out.entropy.length - MAX_ENTROPY_LEADS} more not shown; rerun with narrower path prefixes.\n` : ''),
     enabled.has('secrets') && (inGit
       ? section('Secrets only in the Git history', out.history) + (historyNote ? `Note: ${historyNote}\n` : '')
       : '## Secrets only in the Git history\nnot checked: outside Git\n'),
@@ -378,10 +475,10 @@ function format(root, prefixes, { inGit, files, tests, sources, out, historyNote
 
 async function main() {
   const { values, positionals: [target, ...prefixes] } = parseArgs({
-    options: { checks: { type: 'string' }, exclude: { type: 'string', multiple: true } },
+    options: { checks: { type: 'string' }, exclude: { type: 'string', multiple: true }, 'no-entropy': { type: 'boolean' } },
     allowPositionals: true,
   });
-  if (!target) throw new Error('Usage: node scan.cjs [--checks=<list>] [--exclude=<path-prefix>] <target-root> [<path-prefix>...]');
+  if (!target) throw new Error('Usage: node scan.cjs [--checks=<list>] [--exclude=<path-prefix>] [--no-entropy] <target-root> [<path-prefix>...]');
   const checks = values.checks === undefined ? undefined : [...new Set(values.checks.split(','))];
   if (checks?.some((check) => !CHECKS.includes(check))) {
     throw new Error(`--checks must be a comma-separated list of: ${CHECKS.join(', ')}`);
@@ -390,7 +487,7 @@ async function main() {
   if (!statSync(root).isDirectory()) throw new Error(`${root} is not a directory`);
   const clean = prefixes.map((p) => p.split(sep).join('/').replace(/^\.\//, ''));
   const exclude = (values.exclude ?? []).map((p) => p.split(sep).join('/').replace(/^\.\//, ''));
-  process.stdout.write(format(root, clean, await scan(root, clean, { checks, exclude }), checks, exclude));
+  process.stdout.write(format(root, clean, await scan(root, clean, { checks, exclude, entropy: !values['no-entropy'] }), checks, exclude));
 }
 
 if (require.main === module) {
