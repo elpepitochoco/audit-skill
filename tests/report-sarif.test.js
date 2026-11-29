@@ -68,6 +68,13 @@ test('converts active and planned findings to SARIF results with locations', () 
   assert.deepEqual(run.tool.driver.rules.map((r) => r.id).sort(), ['quality-code-quality', 'security-input-validation', 'security-secrets-and-sensitive-data']);
 });
 
+test('a Dismissed false positive becomes a suppressed result with its own justification', () => {
+  const text = report.replace('Confirmed · Planned later', 'Confirmed · Dismissed');
+  const planned = toSarif(text).runs[0].results.find((r) => r.partialFingerprints.auditFindingId === 'GEN-04');
+  assert.match(planned.suppressions[0].justification, /^Dismissed as a false positive/);
+  assert.equal(planned.properties.status, 'Dismissed');
+});
+
 test('carries CWE IDs from the References bullet as code scanning tags', () => {
   const text = report.replace('holds `pk_prod_…`.', 'holds `pk_prod_…`.\n- **References** CWE-798, OWASP A07:2021; see also cwe-312.');
   const [run] = toSarif(text).runs;

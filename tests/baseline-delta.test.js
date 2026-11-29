@@ -83,7 +83,7 @@ test('lists changes since the baseline commit and which open findings to re-chec
   assert.match(out, /GEN-02 · Medium · New: cited files unchanged; full entry in base\.md \[cites src\/b\.js\]/);
   assert.match(out, /GEN-03 · Low · New: re-check: cites no file/);
   assert.doesNotMatch(out, /GEN-04/);
-  assert.match(out, /## Planned later \(1\)[\s\S]*GEN-05 · Medium: cited files unchanged/);
+  assert.match(out, /## Planned later \(1\)[\s\S]*GEN-05 · Medium · Planned later: cited files unchanged/);
 });
 
 test('a carried entry keeps pointing to the report holding the full entry', (t) => {

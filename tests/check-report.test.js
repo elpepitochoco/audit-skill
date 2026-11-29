@@ -75,6 +75,30 @@ test('accepts a report whose prose is translated and whose structure stays in En
   assert.match(checkText(t, french.replace('## Findings', '## Constats')).join('\n'), /unexpected sections: Constats/);
 });
 
+test('a Dismissed false positive sits under Planned later with its decision and is not counted', (t) => {
+  const dismissed = `## Planned later
+
+### DOC-02 · Medium · Documentation / Consistency with the code · Confirmed · Dismissed
+
+**The CLI flag looked undocumented**
+
+- **Expected** Each flag is documented.
+- **Observed** \`--fast\` seemed absent from README.md:9.
+- **Impact** None: the flag is documented in docs/cli.md.
+- **Decision** false positive, "documented in docs/cli.md", audits/decisions.md line 1.
+
+## Changes since baseline
+
+DOC-02 dismissed by a committed decision.
+
+## Coverage and limitations`;
+  const report = validReport.replace('## Coverage and limitations', dismissed);
+  assert.deepEqual(checkText(t, report), []);
+  assert.match(checkText(t, report.replace('- **Decision** false', '- **Note** false')).join('\n'), /no \*\*Decision\*\* bullet/);
+  const inFindings = validReport.replace('Confirmed · New', 'Confirmed · Dismissed');
+  assert.match(checkText(t, inFindings).join('\n'), /status Dismissed in section Findings/);
+});
+
 test('deep-audit subsections may cite only findings of the report', (t) => {
   const deep = (rows) => `${validReport}\n### Threat model\n\n| Entry point or trust boundary | Locator | STRIDE threats considered | Findings |\n| --- | --- | --- | --- |\n| README → user | \`README.md\` | Tampering | DOC-01 |\n\n### Attack chains\n\n${rows}\n`;
   assert.deepEqual(checkText(t, deep('- **C1** DOC-01: copied example. Combined: Low.')), []);

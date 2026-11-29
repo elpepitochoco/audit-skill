@@ -11,7 +11,8 @@ const { reportLines, bulletDetails } = require('./report-markdown.cjs');
 
 const REFERENCES = path.join(__dirname, '..', 'references');
 const PRIORITIES = ['Critical', 'High', 'Medium', 'Low', 'Informational'];
-const STATUSES = ['New', 'Still present', 'Fixed', 'Not reverified', 'Reappeared', 'Planned later'];
+const STATUSES = ['New', 'Still present', 'Fixed', 'Not reverified', 'Reappeared', 'Planned later', 'Dismissed'];
+const CLOSED = ['Planned later', 'Dismissed']; // closures listed under Planned later
 const LABELS = ['Date', 'Branch / commit', 'Local changes', 'Scope', 'Criteria mode', 'Checks and references', 'Baseline'];
 const CRITERIA_MODE = /^(\*\*|`)?(?:built-in grid|extended grid|supplied criteria only)\1(?=$|[ \t]*[.,:;(–—])/i;
 const SECTIONS = ['Summary', 'Findings', 'Planned later', 'Changes since baseline', 'Coverage and limitations'];
@@ -275,7 +276,7 @@ function checkBytes(bytes, file, forbid = []) {
       }
       if (!['Confirmed', 'To verify'].includes(cert)) errors.push(`${where}: bad certainty "${cert}"`);
       if (!STATUSES.includes(status)) errors.push(`${where}: bad status "${status}"`);
-      if ((section === 'Planned later') !== (status === 'Planned later')) errors.push(`${where}: status ${status} in section ${section}`);
+      if ((section === 'Planned later') !== CLOSED.includes(status)) errors.push(`${where}: status ${status} in section ${section}`);
       const end = headingIndices[position + 1] ?? part.length;
       const block = part.slice(i + 1, end);
       const title = block.find((line) => line.trim())?.trim() ?? '';

@@ -1,7 +1,7 @@
 'use strict';
 
 // Converts an audit report to SARIF 2.1.0 for CI and GitHub code scanning. Active findings become
-// results; Planned later closures become suppressed results; Fixed entries are left out.
+// results; Planned later and Dismissed closures become suppressed results; Fixed entries are left out.
 // Usage: node report-sarif.cjs <report.md> [<output.sarif>]   (stdout without an output path)
 
 const { readFileSync, writeFileSync } = require('node:fs');
@@ -57,7 +57,10 @@ function toSarif(text, reportUri = 'audits/report.md') {
       partialFingerprints: { auditFindingId: f.id },
       properties: { priority: f.priority, certainty: f.certainty, status: f.status, 'security-severity': SEVERITY[f.priority], ...(tags.length ? { tags } : {}) },
     };
-    if (f.planned) result.suppressions = [{ kind: 'external', justification: 'Planned later by an explicit decision recorded in the report.' }];
+    if (f.planned) {
+      const justification = f.status === 'Dismissed' ? 'Dismissed as a false positive by a decision recorded in the report.' : 'Planned later by an explicit decision recorded in the report.';
+      result.suppressions = [{ kind: 'external', justification }];
+    }
     return result;
   });
   const version = /Skill version (\d+\.\d+\.\d+)/i.exec(text)?.[1];

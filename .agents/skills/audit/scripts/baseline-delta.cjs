@@ -199,8 +199,8 @@ function main() {
   }
   if (!open.length) out.push('none');
   if (planned.length) {
-    out.push('', `## Planned later (${planned.length}): check each deadline or milestone`);
-    for (const f of planned) out.push(`- ${f.id} · ${f.priority}: ${mark(f)}`);
+    out.push('', `## Planned later (${planned.length}): check each deadline or milestone, and each dismissal whose cited files changed`);
+    for (const f of planned) out.push(`- ${f.id} · ${f.priority} · ${f.status ?? 'Planned later'}: ${mark(f)}`);
   }
   if (rotate) {
     out.push('', `## Rotation: read these ${rotate.pick.length} unchanged files in full and name them in a **Rotation** bullet`,

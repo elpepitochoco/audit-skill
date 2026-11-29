@@ -44,6 +44,7 @@ When it prints `Mode: full audit required`, audit the whole scope and give its r
 | **Not reverified** | Open finding whose check is unavailable, incomplete or out of scope this run, including when its target has disappeared. List it under Findings with its ID and last evidence, and count it in the Summary. |
 | **Reappeared** | Gap matching a finding last known as Fixed in the compatible history. Reuse the ID and cite the report that recorded the fix; next run, if still there, it is Still present. |
 | **Planned later** | Closed by an explicit decision, as defined in [report.md](report.md). |
+| **Dismissed** | False positive closed as [decisions.md](decisions.md) says. |
 
 ## Planned later
 
