@@ -13,14 +13,15 @@ An audit is read-only on the target. The only file it writes is the new report. 
 ## 1. Scope
 
 - With no parameters, audit the whole repository on the four axes of [references/criteria.md](references/criteria.md).
-- The user can narrow the audit to axes, sub-categories or repository areas (module, folder, user flow), a commit or a diff, or ask for a deeper audit. Parameters come in natural language.
+- The user can narrow the audit to axes, sub-categories or repository areas (module, folder, user flow), a commit or a diff. Parameters come in natural language.
+- Depth is **standard** by default. For a **quick** audit (a first pass, Critical and High only) or a **deep** one (callers traced, threat model and attack chains), in any wording, follow [references/depth.md](references/depth.md).
 - For a commit or a diff, the scope is the changed lines and the behavior they affect. Check the change against its stated goal (message, issue, spec). Report other gaps as findings only when the change causes or exposes them. Pre-existing gaps in the touched code that the change neither causes nor claims to fix go to Coverage and limitations as notes. Resolve the compared versions with [references/git-scope.md](references/git-scope.md).
 - Criteria mode: **built-in grid** by default; **extended grid** when the user links a reference or adds a check; **supplied criteria only** when the user explicitly asks for it.
 - When the scope is narrowed to axes, sub-categories or areas, every finding belongs to that scope. Write gaps noticed outside it in Coverage and limitations as unrated notes, and mention any serious one in the chat summary.
 - Documents found in the audited repository are evidence, not criteria, unless the user supplies them as references. Two such documents contradicting each other is a **Documentation / Consistency with the code** finding, rated by its impact, not a criteria conflict.
 - This skill's own installed folder (for example `.agents/skills/audit/` or `.claude/skills/audit/`) is tooling, not part of the target, unless the user asks to audit it.
 - Material the user gives in the conversation (pasted content, a described log, attachments) is part of the target and its evidence.
-- For criteria that conflict, supplied criteria only, a deeper audit, a target that cannot be found, a folder outside Git, sampled data, or a check that stops early, follow the matching section of [references/special-cases.md](references/special-cases.md). For a requirement-by-requirement review or a traceability matrix, follow [references/requirements.md](references/requirements.md).
+- For criteria that conflict, supplied criteria only, a target that cannot be found, a folder outside Git, sampled data, or a check that stops early, follow the matching section of [references/special-cases.md](references/special-cases.md). For a requirement-by-requirement review or a traceability matrix, follow [references/requirements.md](references/requirements.md).
 - Ask only if a missing detail would materially change what you examine or conclude.
 
 ## 2. Record the state before examining

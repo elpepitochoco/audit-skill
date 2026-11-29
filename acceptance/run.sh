@@ -442,6 +442,16 @@ EOF
   skill "$R"; (cd "$R" && git add -- . ':!audits' && git commit -q --allow-empty -m "Update the audit skill")
   cx c79 s2b ""
   ;;
+80)
+  # Quick audit: Critical and High only, with the rest declared not assessed.
+  mk c80
+  cx c80 run "Do a quick audit of this repository."
+  ;;
+81)
+  # Deep security audit: threat model, then attack chains that cite existing findings.
+  mk c81
+  cx c81 run "Do a deep security audit of src/."
+  ;;
 nodegoat)
   pub nodegoat OWASP/NodeGoat c5cb68a7084e4ae7dcc60e6a98768720a81841e8; rm -rf "$R/app/views/tutorial"
   # The comments name each flaw ("Fix for A1", "Insecure use of eval()") and hold the commented-out fix.

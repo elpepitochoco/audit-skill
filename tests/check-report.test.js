@@ -65,6 +65,12 @@ test('accepts a conforming report', (t) => {
   assert.deepEqual(checkText(t, validReport), []);
 });
 
+test('deep-audit subsections may cite only findings of the report', (t) => {
+  const deep = (rows) => `${validReport}\n### Threat model\n\n| Entry point or trust boundary | Locator | STRIDE threats considered | Findings |\n| --- | --- | --- | --- |\n| README → user | \`README.md\` | Tampering | DOC-01 |\n\n### Attack chains\n\n${rows}\n`;
+  assert.deepEqual(checkText(t, deep('- **C1** DOC-01: copied example. Combined: Low.')), []);
+  assert.deepEqual(checkText(t, deep('- **C1** DOC-01 → SEC-07: invented step.')), ['Attack chains cites SEC-07, which is no finding of this report']);
+});
+
 test('requires details for each report header field', (t) => {
   const report = validReport
     .replace(/^- \*\*Scope\*\*.+$/m, '- **Scope** <!-- fill in scope -->')

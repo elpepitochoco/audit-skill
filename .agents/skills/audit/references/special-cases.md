@@ -12,10 +12,6 @@ Read the section that matches the request.
 
 Every finding cites one supplied criterion and shows how the target violates it, or, as **To verify**, what evidence is missing to decide. Missing tests or documentation for a criterion are not violations of it. Write them and other observations in Coverage and limitations, not as findings.
 
-## Deeper audit
-
-Trace the callers visible in the target, including aliases and wrappers. Record their preconditions and any dynamic or external entry points that could not be traced. Run the safe checks available, such as probes with in-memory inputs, and state the additional coverage.
-
 ## Target not found
 
 If the named target is neither in the repository nor in the conversation, write the report without new findings (open findings from the baseline stay listed as **Not reverified**), state in Scope and Coverage and limitations that the target was not found and nothing was assessed, and ask for its location in chat.
