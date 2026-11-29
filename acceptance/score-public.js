@@ -166,7 +166,10 @@ function score(bench, file) {
   const rows = BENCH[bench].map(([ref, pats, want]) => {
     // Prefer a finding whose title matches, so a passing mention in another finding does not take the credit.
     const hit = all.find((f) => pats.every((p) => p.test(f.title))) || all.find((f) => pats.every((p) => p.test(f.text)));
-    return { ref, want, id: hit ? hit.id : '-', priority: hit ? hit.priority : 'missed', ok: !!hit };
+    // Keywords can match a finding on another file; when the answer names files, the finding must cite one.
+    const files = want.match(/[\w./-]+\.(?:ts|tf|js|py|rb|java|ya?ml|csv|html)\b/g);
+    const located = !hit || !files || files.some((f) => hit.text.includes(f.split('/').pop()));
+    return { ref, want, id: hit ? hit.id : '-', priority: hit ? hit.priority : 'missed', ok: !!hit, located };
   });
   const used = new Set(rows.map((r) => r.id));
   rows.unmatched = all.filter((f) => !used.has(f.id)).map((f) => `${f.id} ${f.priority}`);
@@ -182,9 +185,10 @@ if (require.main === module) {
       const tp = rows.filter((r) => r.want === 'vulnerable' && r.ok).length, fp = rows.filter((r) => r.want === 'safe' && !r.ok).length;
       console.log(`TPR ${tp}/11, FPR ${fp}/11, Benchmark score (TPR-FPR) ${Math.round((tp - fp) / 11 * 100)}% ${file}`);
     } else {
-      console.log(`${rows.filter((r) => r.ok).length}/${rows.length} ${file}`);
+      const off = rows.filter((r) => r.ok && !r.located).length;
+      console.log(`${rows.filter((r) => r.ok).length}/${rows.length}${off ? `, ${off} not citing the documented file` : ''} ${file}`);
     }
-    for (const r of rows) console.log(`  ${r.ok ? 'ok ' : 'BAD'} ${r.ref.padEnd(28)} ${r.id.padEnd(8)} ${r.priority.padEnd(13)} ${r.want}`);
+    for (const r of rows) console.log(`  ${!r.ok ? 'BAD' : r.located === false ? 'loc' : 'ok '} ${r.ref.padEnd(28)} ${r.id.padEnd(8)} ${r.priority.padEnd(13)} ${r.want}`);
     if (rows.unmatched && rows.unmatched.length) console.log(`  unmatched active findings, judge by hand: ${rows.unmatched.join(', ')}`);
     if (ANSWERS.test(fs.readFileSync(file, 'utf8'))) console.log('  WARNING: the report cites a published answer key; if it used it, the run is not blind');
   }

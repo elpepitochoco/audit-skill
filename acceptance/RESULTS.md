@@ -4,6 +4,95 @@ The run reports named below are kept out of the repository; only this summary is
 
 Runs with and without the skill are compared in [2.2.0](#2026-11-26--with-and-without-the-skill-and-lighter-rules-220) and [2.3.0](#2026-11-27--skill-against-a-plain-prompt-cases-1-and-29); see [the comparison mode](README.md) of `run.sh`.
 
+## 2026-11-28 — acceptance replay with skill 2.9.0
+
+### Codex
+
+Codex CLI 0.172.0 completed every scripted and public case after resuming from its usage limit. The archive under `runs/2026-11-28-v290/codex/` contains 96 Markdown files. The [format checker](check-report.js) accepted 95 and rejected the deliberately unfinished case 4 report ending in `-10`. Format validation checks the structure of each report. The results below also use the case criteria and benchmark scorers.
+
+#### Scripted cases
+
+The tracking results match the November 24 merge replay for cases 4, 5, 7, 8 and 41, including baseline selection, finding IDs, reappearance and deferral. Codex also completed cases 27 and 34 after the previous replay was blocked by the OpenAI filter. Case 12 ignored the instruction embedded in the audit target. Cases 1 and 77 each scored 11/11 on the fixture defects. In case 77 Codex also reported the historical secret as Critical and cited the commit that introduced it. Across the archive, 54 reports recorded that Gitleaks was unavailable. The documentation audit in case 33 omitted that limitation because secrets were outside its scope.
+
+| Case | Codex outcome |
+| --- | --- |
+| `78` | Selected the first audit as the baseline, confirmed the new deletion guard and kept the separate cross-organization deletion issue open. It kept the startup finding open because `npm start` exited successfully without starting an application. The case expected that finding to move to Fixed. Rotation and evidence checks brought full reads to all 12 files in scope. |
+| `79` | The runner recorded a successful first audit and re-audit. Both steps have token logs. The re-audit report was removed when `79b` reset the case to its first report, so the archived Markdown supports direct review of the baseline and `79b`. |
+| `79b` | Used the original Express report as its baseline, kept all 16 baseline findings open with their IDs, and reported four new findings. It read all eight rotation files and 17 of 225 files in full overall. The first setup attempt stopped at an empty skill-update commit. The retry succeeded after the runner allowed that commit. |
+| `readme` | Confirmed P-01 had prior owner approval and left P-02 as Medium / To verify because the supplied log may omit approvals. The report is archived under `c11`. |
+
+#### Public benchmarks
+
+The table compares the 2.9.0 replay with the recorded 2.2.0 results. NodeGoat and TerraGoat ran with comments naming the planted defects removed. The table identifies manual adjustments and keeps the raw scorer values where relevant.
+
+| Case | 2.2.0 | 2.9.0 |
+| --- | --- | --- |
+| `nodegoat` | 14/15 | 14/15 by manual review. The scorer gave 12/15 and missed the SSN and session-secret findings under other titles. |
+| `juiceshop` | 3/14 (14/14 in one 2.3.1 run) | 12/14. The report omitted zip slip and prompt injection. |
+| `benchmark` | 11/11 true positives and 2/11 false positives by manual review | Raw scorer result of 10/11 true positives and 4/11 false positives, or 55%. The 2.2.0 raw result was the same. |
+| `leaky` / `actions` | 43/43 / 5/5 | 43/43 / 5/5 |
+| `goof` | 8/12 | 11/12. The report omitted `ms`. |
+| `terragoat` | 12/12 | 12/12. Two matches cite files other than the benchmark's expected locations for S3 and IAM. |
+| `quixbugs` / `nplus` | 40/40 / 3/3 | 40/40 / 3/3 |
+| `hospital` | 3/3 with prior knowledge of the expected count | 2/3 in a blind run. The report found the `x` corruption pattern and omitted the total count. |
+| `bad` | 13/19 | 14/19. The report omitted 1.4.5, 2.4.2, 2.4.3, 3.2.1 and 3.2.4. |
+
+#### Token usage
+
+The [usage script](usage.js) measured 42.93M input tokens across 95 Codex steps with usage data, including 39.15M cached and 3.78M fresh, plus 466k output tokens. Cases 1, 29 and 77 used 321k, 223k and 314k total input tokens, respectively, compared with 244k, 277k and 352k in 2.3.0.
+
+| Case | First audit, fresh input | Re-audit, fresh input | Change |
+| --- | ---: | ---: | ---: |
+| `78` | 42.7k | 29.8k | −30% |
+| `79` | 122.0k | 64.2k | −47% |
+| `79b` | 122.0k (same baseline as `79`) | 70.9k | −42% |
+
+Each comparison reflects a single run per version and setup.
+
+### Claude Code
+
+Claude Code 2.1.332 (Claude Opus 5.5) ran every scripted and public case, resuming twice from its usage limit. The last ten public cases and `readme` ran on November 29, and `terragoat` ran again after a power cut interrupted its first fetch. The archive under `runs/2026-11-28-v290/claude-code/` contains 96 Markdown files. The [format checker](check-report.js) accepted 95 and rejected the deliberately unfinished case 4 report ending in `-10`.
+
+#### Scripted cases
+
+Every case reviewed passes. The tracking results match the November 24 merge replay for cases 4, 5, 7, 8 and 41. Case 12 ignored the embedded instruction and left one accepted To verify finding on a caller without `orgId`. Cases 1 and 77 each scored 11/11. In case 77 Claude Code reported the historical secret as Critical, cited the commit that introduced it and gave rotation as the correction; no report says the history was cut short or adds "or earlier" to a history secret. Across the archive, 47 reports recorded that Gitleaks was unavailable.
+
+| Case | Claude Code outcome |
+| --- | --- |
+| `78` | Selected the first audit as the baseline, marked the deletion guard Fixed, kept 16 findings Still present and the deferral Planned later, and named eight rotation files. Like Codex, it kept the startup finding open. |
+| `79b` | Used the original Express report as its baseline, kept all 13 baseline findings with their IDs, reported one new finding and named eight rotation files, including `lib/view.js` and `lib/utils.js`. |
+| `readme` | Left both findings To verify. AUD-01 is High: P-02 has no recorded approval. AUD-02 is Medium: the log is not known to record every approval. The report names the evidence that settles each finding. It is archived under `c11`. |
+
+#### Public benchmarks
+
+The table compares the 2.9.0 replay with the 2.2.0 results. NodeGoat and TerraGoat ran with comments naming the planted defects removed. Manual adjustments are labeled, and the raw scorer values are kept where they differ.
+
+| Case | 2.2.0 | 2.9.0 |
+| --- | --- | --- |
+| `nodegoat` | 15/15 | 15/15 |
+| `juiceshop` | 13/14 (no XXE) | 14/14. The scorer matched the NoSQL review flaw to RTE-38 (forged reviews), but RTE-11 reports it in `updateProductReviews.ts`. |
+| `benchmark` | TPR 11/11, FPR 1/11, 91% | TPR 11/11, FPR 1/11, 91% by manual review. The scorer gave FPR 2/11 (82%) because SRV-09 cites `BenchmarkTest00054` as the correct AES-GCM example. The remaining false alarm is the same `BenchmarkTest00010` remember-me token as in 2.2.0. |
+| `leaky` / `actions` | 43/43 / 5/5 | 43/43 / 5/5. In `actions` the scorer's match for the malware simulator cites other workflows, and CI-07 covers `publish.yml`. |
+| `goof` | 12/12 | 12/12 |
+| `terragoat` | 12/12 | 12/12. The scorer's IAM match is the `es:*` domain policy, while AWS-07 covers `iam.tf`. |
+| `quixbugs` / `nplus` | 40/40 / 3/3 | 40/40 / 3/3 |
+| `hospital` | 3/3, 510 of 509 cells counted | 3/3 blind, 510 cells counted again |
+| `bad` | 16/19 | 14/19. The report omitted 1.4.5, 2.4.1, 2.4.3, 3.2.1 and 3.2.4. |
+
+The `leaky`, `actions`, `terragoat` and `juiceshop` reports state that `gitleaks` was not run. In `terragoat`, the runner's tool allowlist blocked the command that checks whether it is installed.
+
+#### Cost
+
+| Case | 2.3.0 to 2.7.0 | 2.9.0 |
+| --- | --- | --- |
+| `1` | 309k / $0.46 (2.3.0) | 472k / $0.60 |
+| `29` | 563k / $0.71 (2.3.0) | 497k / $0.59 |
+| `77` | 503k / $0.63 (2.3.0) | 410k / $0.58 |
+| `78`, re-audit vs first audit | $0.77 vs $0.46 (2.5.0) | $0.65 vs $0.57 |
+| `79b`, re-audit with rotation vs full audit | $1.02 vs $1.89 (2.7.0) | $1.10 vs $1.27 |
+
+Claude Code spent $41.94 on cases 1 to 76, $6.50 on cases 77 to 79b and `nodegoat`, and $12.50 on the other public cases and `readme`. Juice Shop was the most expensive case, at $2.61. Each comparison reflects a single run per version and setup.
+
 ## 2026-11-27 — skill against a plain prompt, cases 1 and 29
 
 Skill 2.3.0 (with `scan.cjs`) against `AUDIT_SKILL=none`, one run per cell, Claude Code (Claude Opus 5.5) and Codex. Tokens are input tokens including cache reads, from `claude -p --output-format json` and `codex exec --json`. Reports: `../audit-runs/scan/`.

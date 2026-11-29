@@ -63,6 +63,25 @@ test('AUDIT_SKILL=none runs the case without the skill and without its invocatio
   assert.throws(() => readFileSync(join(base, 'skill.txt')));
 });
 
+test('the scan variant installs no skill and points the agent at a scanner outside the target', { skip: !hasSh }, (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'audit-run-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, 'claude'), `#!/bin/sh\nprintf '%s' "$2" > ../prompt.txt\n[ -e .claude ] && echo installed > ../skill.txt\n${writeReport}\n`);
+  chmodSync(join(dir, 'claude'), 0o755);
+  const result = spawnSync('sh', [join(__dirname, 'run.sh'), 'cc', 'readme'], {
+    encoding: 'utf8',
+    env: { ...process.env, AUDIT_SKILL: 'scan', AUDIT_RUNS: join(dir, 'runs'), PATH: `${dir}${delimiter}${process.env.PATH}` },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const base = join(dir, 'runs', 'cc-scan');
+  const prompt = readFileSync(join(base, 'prompt.txt'), 'utf8');
+  assert.doesNotMatch(prompt, /^\/audit/);
+  const scan = /`node (\S+tools\/scan\.cjs) \.`/.exec(prompt);
+  assert.ok(scan, prompt);
+  assert.ok(readFileSync(scan[1], 'utf8').includes('Read-only pre-scan'));
+  assert.throws(() => readFileSync(join(base, 'skill.txt')));
+});
+
 test('a case with no parameters asks both modes for a whole-repository audit', { skip: !hasSh }, (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'audit-run-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

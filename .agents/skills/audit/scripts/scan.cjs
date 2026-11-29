@@ -26,6 +26,11 @@ const SECRET_PATTERNS = [
   ['GitHub token', /\bgh[pousr]_[A-Za-z0-9]{30,}\b/, (v) => `${v.slice(0, 4)}…, ${v.length} chars`],
   ['Slack token', /\bxox[abprs]-[A-Za-z0-9-]{10,}/, (v) => `${v.slice(0, 5)}…, ${v.length} chars`],
   ['API key', /\b(?:sk|pk|rk)_(?:live|test|prod)_[A-Za-z0-9]{8,}/, (v) => `${v.slice(0, v.indexOf('_', 3) + 1)}…, ${v.length} chars`],
+  ['webhook secret', /\bwhsec_[A-Za-z0-9+/=]{24,}/, (v) => `whsec_…, ${v.length} chars`],
+  ['AI API key', /\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}/, (v) => `${/^sk-(?:ant|proj)-/.test(v) ? v.slice(0, v.indexOf('-', 3) + 1) : 'sk-'}…, ${v.length} chars`],
+  ['Google API key', /\bAIza[0-9A-Za-z_-]{35}/, (v) => `AIza…, ${v.length} chars`],
+  ['npm token', /\bnpm_[A-Za-z0-9]{36}\b/, (v) => `npm_…, ${v.length} chars`],
+  ['JWT', /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/, (v) => `eyJ…, ${v.length} chars`],
   ['credentials in URL', /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@'"]+:[^\s@/'"]+@/i, () => 'user:password@'],
   ['assigned secret', /\b(?:api[_-]?key|secret|password|passwd|token|private[_-]?key)\w*["']?\s*[:=]\s*["']([^"'\s]{8,})["']/i, (v) => `${v.length} chars`],
 ];
@@ -128,8 +133,9 @@ async function historySecrets(root, prefixes, current, maxBytes) {
     }
   }
   const code = await exit;
-  if (stoppedAt !== null) return { hits: [...seen.values()], error: null, stoppedAt };
-  return { hits: [...seen.values()], error: code === 0 ? null : stderr.trim().split(/\r?\n/)[0] || `git log exited with ${code}` };
+  // One return, so every field is set on both paths; a killed git exits non-zero, which is not an error.
+  const error = stoppedAt !== null || code === 0 ? null : stderr.trim().split(/\r?\n/)[0] || `git log exited with ${code}`;
+  return { hits: [...seen.values()], error, stoppedAt };
 }
 
 function nearestManifest(root, file, name) {
@@ -346,6 +352,8 @@ function format(root, prefixes, { inGit, files, tests, sources, out, historyNote
     'Leads only: confirm each one in the source before reporting it.\n',
     `## Files\n- ${files.length} in scope${inGit ? ' (Git: tracked and untracked, ignored files excluded)' : ' (outside Git: directory walk)'}: ${exts || 'none'}\n` +
       (enabled.has('tests') ? `- ${sources.length} source files, ${tests.length} test files\n` : ''),
+    // Says what an empty section does not prove, so it is not read as a clean bill.
+    enabled.has('secrets') && `Secret checks match ${SECRET_PATTERNS.length} known formats (${SECRET_PATTERNS.map(([t]) => t).join(', ')}), with no entropy check.\n`,
     enabled.has('secrets') && section('Secrets in the current tree', out.secrets),
     enabled.has('secrets') && (inGit
       ? section('Secrets only in the Git history', out.history) + (historyNote ? `Note: ${historyNote}\n` : '')

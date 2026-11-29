@@ -55,6 +55,21 @@ test('leaky: a short file name counts only as a quoted path', (t) => {
   assert.equal(r.hub, false);
 });
 
+test('a keyword match on another file than the documented one is flagged', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'audit-public-'));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const file = join(dir, 'report.md');
+  writeFileSync(file, [
+    finding('SEC-01', 'High', 'New', 'KMS key without rotation', '`terraform/aws/kms.tf:3`'),
+    finding('SEC-02', 'High', 'New', 'Neptune cluster not encrypted', '`terraform/aws/rds.tf:9`'),
+  ].join('\n'));
+  const rows = Object.fromEntries(score('terragoat', file).map((r) => [r.ref, r]));
+  assert.equal(rows.kms.ok && rows.kms.located, true);
+  assert.equal(rows.neptune.ok, true);
+  assert.equal(rows.neptune.located, false);
+  assert.equal(rows.eks.located, true, 'a miss is not a location problem');
+});
+
 test('an unknown bench is an error', (t) => {
   assert.throws(() => run(t, 'nope', ''), /unknown bench/);
 });
