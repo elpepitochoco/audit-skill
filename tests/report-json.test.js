@@ -27,6 +27,12 @@ test('JSON preserves the documentary audit, evidence and uncertain qualification
   assert.deepEqual(Object.keys(out.findings[0]).sort(), [...schema.properties.findings.items.required].sort());
 });
 
+test('the JSON schema accepts every status the checker accepts, Dismissed included', () => {
+  const { STATUSES } = require('../.agents/skills/audit/scripts/check-report.cjs');
+  const schema = JSON.parse(readFileSync(join(__dirname, '..', '.agents/skills/audit/report.schema.json')));
+  assert.deepEqual(schema.properties.findings.items.properties.status.enum, STATUSES);
+});
+
 test('JSON rejects unfinished reports and never overwrites the Markdown or an export', t => {
   const dir = mkdtempSync(join(tmpdir(), 'audit-json-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

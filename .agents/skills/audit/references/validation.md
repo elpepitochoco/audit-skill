@@ -6,7 +6,7 @@ Use a targeted check, not another full audit. Increase effort for Critical/High 
 
 Re-read the criterion and applicability. Trace relevant callers, shared controls and configuration. Seek exceptions, compensating controls, contrary records/tests, unreachable prerequisites and protections elsewhere. Establish that a control governs this case. A missing record proves a missing event only if the record is complete.
 
-Confirm an evidenced departure; requalify scope, rating or wording as warranted; keep **To verify** for a missing decisive fact; reject a refuted claim. Cost alone does not refute a gap. Keep historical IDs/statuses on re-audit: an unavailable re-check stays **Not reverified**.
+For a Security lead, [false-positives.md](false-positives.md) says what makes it Confirmed, To verify or no finding. Confirm an evidenced departure; requalify scope, rating or wording as warranted; keep **To verify** for a missing decisive fact; reject a refuted claim. Cost alone does not refute a gap. Keep historical IDs/statuses on re-audit: an unavailable re-check stays **Not reverified**.
 
 In **Observed**, qualify evidence when material: static, documentary, dynamic, quantitative or historical; types overlap. Cite snapshot/locator. For executions record command, safe inputs, expected/actual result, exit code and environment. Use an unaffected control to distinguish a defect from a broken protocol when useful. Failed setup/control is not reproduction. Static/documentary proof can suffice; mask sensitive evidence as in report.md.
 

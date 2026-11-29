@@ -96,6 +96,7 @@ function skeleton(root, scope, now = new Date()) {
 
 - **Files** <fill: n> in scope: <fill: n> read in full, <fill: n> sampled, <fill: n> not read
 - **Sub-categories** <fill: n> assessed, <fill: n> not applicable, <fill: n> not assessed
+  - <fill: each sub-category not assessed, with the reason; delete this line when there is none>
 - <fill: checks run with results, checks not run with the reason, sub-categories not applicable>
 `;
   return { text, name: `${stamp.file}-${scope}.md` };

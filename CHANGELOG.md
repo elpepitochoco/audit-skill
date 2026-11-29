@@ -1,9 +1,19 @@
 # Changelog
 
-## Unreleased
+## 2.11.0
 
-- Pre-scan: high-entropy quoted values in the current tree as weaker secret leads, with lock files, vendored code, digests, UUIDs and paths left out; `--no-entropy` turns them off and `--exclude` applies to them. The `html` check adds positive `tabindex`, focus and change handlers that move or submit, `javascript:` links, pages without a `main` landmark and, across pages, shared titles, image-only links and one link target named differently.
+Merges the `samir` branch into 2.10.1. Reports of 2.10.1 and earlier still pass the checker and stay usable as a baseline.
+
+- Depth: a **quick** audit reports only Critical and High gaps at a lower cost and says what it left out; a **deep** audit traces callers and, for Security, adds a threat model (entry points, trust boundaries, STRIDE) and attack chains that cite existing finding IDs and can raise their priority. Rules in `references/depth.md`, which replaces the Deeper audit section of `special-cases.md`; the checker rejects a chain or threat model row that cites an unknown ID.
+- Security leads: `references/false-positives.md` complements the counter-evidence review of `references/validation.md` for security: the rules for Confirmed, To verify or no finding, and the safe defaults of common frameworks with their bypasses (`dangerouslySetInnerHTML`, `v-html`, the `safe` filter, raw SQL). Findings take optional **Flow** (source to sink), **Reproduction** (read-only steps) and **References** (CWE, OWASP) bullets; SARIF carries the CWE IDs as `external/cwe` tags, and rules distinguish CWE sets within the same category.
+- False positives: a finding can be closed as **Dismissed** by the user or by a committed line of `audits/decisions.md`. A decision added by the audited change does not count and is reported. Dismissed entries stay listed under Planned later, are not counted, become suppressed SARIF results and are a valid status in the JSON schema. Rules in `references/decisions.md`.
+- External scanners: semgrep, osv-scanner, `npm audit`, `pip-audit` and trivy join gitleaks, run only when installed and only in read-only forms; their output is a lead, and a missing one is a stated limit (`references/tools.md`).
+- Pre-scan: high-entropy quoted values in the current tree as weaker secret leads, with lock files, vendored code, digests, UUIDs and paths left out; `--no-entropy` turns them off and `--exclude` applies to them. The `html` check adds positive `tabindex`, focus removed or context changed on focus or input, `javascript:` links, missing main landmark, image-only links, shared page titles and one link target named differently across pages; the grid's accessibility examples now cover those checks (WCAG 1.4.5, 2.4.1 to 2.4.3, 3.2.1 to 3.2.4).
+- Coverage: each sub-category or criterion not assessed is named with its reason, and the chat summary repeats every coverage gap. The checker requires the names in reports of 2.11.0 or later, and the skeleton has a line for them.
+- Language: on request, the report's prose follows the user's language while its structure stays in English.
 - `examples/github-actions/` audits a pull request diff in GitHub Actions, uploads SARIF to code scanning and can comment the Summary, with the prompt-injection limits it needs.
+- Benchmark: `repeat.sh` runs a case several times, aggregated with `summarize.js`; `run.sh semgrep <case>` gives a semgrep-only baseline. Cases 86 to 88 cover quick and deep audits and false-positive decisions.
+- Size budget: the instructions every audit loads (SKILL.md, criteria, report, tracking) are capped at 31,000 bytes; conditional references load only when SKILL.md's trigger applies and share a 64,000-byte total cap. Each reference must be linked.
 
 ## 2.10.1
 

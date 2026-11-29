@@ -1,7 +1,7 @@
 'use strict';
 
 // Converts an audit report to SARIF 2.1.0 for CI and GitHub code scanning. Active findings become
-// results; Planned later closures become suppressed results; Fixed entries are left out.
+// results; Planned later and Dismissed closures become suppressed results; Fixed entries are left out.
 // Usage: node report-sarif.cjs <report.md> [<output.sarif>]   (stdout without an output path)
 
 const { readFileSync, writeFileSync } = require('node:fs');
@@ -11,6 +11,10 @@ const { reportLines } = require('./report-markdown.cjs');
 
 const LEVELS = { Critical: 'error', High: 'error', Medium: 'warning', Low: 'note', Informational: 'note' };
 const SEVERITY = { Critical: '9.5', High: '8.0', Medium: '5.0', Low: '2.0', Informational: '0.0' };
+
+// CWE IDs from the optional References bullet, as the external/cwe tags GitHub code scanning reads.
+const cweTags = (body) => [...new Set([...(/^- \*\*References\*\*.*$/m.exec(body)?.[0] ?? '').matchAll(/\bCWE-(\d+)\b/gi)]
+  .map((m) => `external/cwe/cwe-${m[1]}`))];
 
 const ruleId = (pair = '') => pair.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'finding';
 
@@ -41,17 +45,21 @@ function toSarif(text, reportUri = 'audits/report.md') {
   ];
   const rules = new Map();
   const results = entries.map((f) => {
-    const id = ruleId(f.pair);
-    if (!rules.has(id)) rules.set(id, { id, name: f.pair, shortDescription: { text: f.pair } });
+    const tags = cweTags(f.body);
+    const id = [ruleId(f.pair), ...tags.map((tag) => tag.split('/').pop()).sort()].join('-');
+    if (!rules.has(id)) rules.set(id, { id, name: f.pair, shortDescription: { text: f.pair }, properties: { tags: [...(f.pair.startsWith('Security /') ? ['security'] : []), ...tags] } });
     const result = {
       ruleId: id,
       level: LEVELS[f.priority] ?? 'note',
       message: { text: `${f.id}: ${f.title ?? f.pair}` },
       locations: location(f, text, reportUri),
       partialFingerprints: { auditFindingId: f.id },
-      properties: { priority: f.priority, certainty: f.certainty, status: f.status, 'security-severity': SEVERITY[f.priority] },
+      properties: { priority: f.priority, certainty: f.certainty, status: f.status, 'security-severity': SEVERITY[f.priority], ...(tags.length ? { tags } : {}) },
     };
-    if (f.planned) result.suppressions = [{ kind: 'external', justification: 'Planned later by an explicit decision recorded in the report.' }];
+    if (f.planned) {
+      const justification = f.status === 'Dismissed' ? 'Dismissed as a false positive by a decision recorded in the report.' : 'Planned later by an explicit decision recorded in the report.';
+      result.suppressions = [{ kind: 'external', justification }];
+    }
     return result;
   });
   const version = /Skill version (\d+\.\d+\.\d+)/i.exec(text)?.[1];

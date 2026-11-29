@@ -29,7 +29,7 @@
           "priority": { "enum": ["Critical", "High", "Medium", "Low", "Informational"] },
           "criterion": { "type": "string", "minLength": 1 },
           "certainty": { "enum": ["Confirmed", "To verify"] },
-          "status": { "enum": ["New", "Still present", "Fixed", "Not reverified", "Reappeared", "Planned later"] },
+          "status": { "enum": ["New", "Still present", "Fixed", "Not reverified", "Reappeared", "Planned later", "Dismissed"] },
           "title": { "type": "string", "minLength": 1 },
           "markdown": { "type": "string", "minLength": 1 }
         }

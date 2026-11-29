@@ -8,7 +8,7 @@
 - Otherwise write UTF-8 without a byte order mark and never overwrite a report: on collision use `-2`, `-3`, … before `.md`, with a no-overwrite file operation.
 - Without hard links, publication fails and keeps the draft; use supported storage or manual no-overwrite publication.
 
-Optional JSON (`report-json.cjs`, `report.schema.json`) derives from checked Markdown: metadata/findings, Markdown evidence/coverage and source SHA-256. Regenerate exports; never edit or use them as baselines. The helper checks Markdown; consumers validate JSON with their own tools. Carried evidence stays linked.
+Optional JSON (`report-json.cjs`, `report.schema.json`) derives from the checked Markdown and its SHA-256: regenerate it, never edit it or use it as a baseline; consumers validate it themselves.
 
 ## Required content, in this order
 
@@ -28,11 +28,11 @@ Use these section headings verbatim: Summary, Findings, Planned later, Changes s
    | --- | --- | --- | --- | --- |
 
 3. **Findings**. Order active findings by priority, then by impact. Fixed entries may follow the active findings.
-4. **Planned later** closures.
+4. **Planned later** closures, and **Dismissed** false positives when `audits/decisions.md` exists or the user dismisses a finding ([decisions.md](decisions.md)).
 5. **Changes since baseline** (see [tracking.md](tracking.md)), when a comparison exists. Explain the re-check for findings marked Still present, Fixed, Not reverified or Reappeared.
 6. **Coverage and limitations**: start with two count bullets, then checks run with results, samples, checks not run with the reason, sub-categories not applicable. When the scope is too large to read entirely, say what was read in full, what was sampled and how, and what was not read.
    - **Files** `<n> in scope: <n> read in full, <n> sampled, <n> not read`. For material that is not files (records, log entries, pages), count those items and name the unit.
-   - **Sub-categories** `<n> assessed, <n> not applicable, <n> not assessed`, counted over the grid rows in scope. In **supplied criteria only** mode, use **Criteria** instead and count the supplied criteria.
+   - **Sub-categories** `<n> assessed, <n> not applicable, <n> not assessed`, counted over the grid rows in scope. In **supplied criteria only** mode, use **Criteria** instead and count the supplied criteria. Name each one not assessed, with the reason, beneath the bullet.
 
 ## Finding format
 
@@ -45,7 +45,13 @@ Use these section headings verbatim: Summary, Findings, Planned later, Changes s
 - **Observed** what you saw, with a precise locator: [path:line](../path#Lline), section, screen, or check output.
 - **Impact** consequence if unchanged.
 - **Correction** proposed fix, when justified.
+- **References** for a Security finding, the closest CWE IDs and OWASP Top 10 category, for example `CWE-639, OWASP A01:2021`.
+- **Flow** for untrusted input reaching a dangerous operation, source → sink with a locator per step.
+- **Reproduction** read-only steps to see the gap, when a reader needs them.
+- **Validation** who reviewed the counter-evidence, how, and the outcome.
 ```
+
+The last four bullets are optional; [validation.md](validation.md) and [false-positives.md](false-positives.md) say when to use them.
 
 - IDs are stable across runs: one short uppercase word for the scope and a two-digit number (`GEN-01`, `USR-03`). A new finding takes the next unused number in the compatible history; never reuse an ID for a different problem.
 - Use one prefix for all new IDs. Reuse the established prefix from compatible history. If older reports used several prefixes, preserve every carried ID and choose one prefix from the carried findings, or from compatible history if this report carries none.

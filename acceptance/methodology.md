@@ -91,6 +91,8 @@ Keep the baseline snapshot and prepared variants through adjudication; remove on
 
 Start with three repetitions of cases 80–85 for full baseline and full candidate: **36 agent invocations**. This is a small exploratory comparison, not a statistically strong general performance claim. If useful, run matched one-factor arms on a preselected subset; repeat inconclusive results instead of selecting the best trial. Run external probes separately so different criteria are not pooled into an apparently larger sample.
 
+`sh acceptance/repeat.sh <tool> <case> <n>` runs one case n times, each in its own `repeat-<i>` root. `sh acceptance/run.sh semgrep <case>` runs semgrep alone on the same setup, with no agent and no skill, as a deterministic scanner baseline ([public.md](public.md) gives its protocol on public targets).
+
 Budget estimate before execution:
 
 `cost = fresh_input × fresh_rate + cached_input × cache_rate + output × output_rate + separately_billed_reasoning × reasoning_rate`, with rates consistently expressed per token. Include reviewer calls, failed attempts and tool charges; avoid double-counting reasoning when the provider includes it in output. Use dated provider prices at campaign approval, not hardcoded prices from old results. At a hypothetical cap of $0.50–$2 per invocation, 36 calls imply $18–$72, **an assumption, not a price quote or observed cost**. The three-repeat seven-arm six-case expansion is 126 calls before extra reviewers. No such campaign was launched here. Obtain actual pilot measurements before extrapolating an external/full campaign.

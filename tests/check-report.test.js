@@ -65,6 +65,61 @@ test('accepts a conforming report', (t) => {
   assert.deepEqual(checkText(t, validReport), []);
 });
 
+test('accepts a report whose prose is translated and whose structure stays in English', (t) => {
+  const french = validReport
+    .replace('**The documented example is out of date**', "**L'exemple documenté est périmé**")
+    .replace('The example matches the implementation.', "L'exemple correspond à l'implémentation.")
+    .replace('The example in README.md:4 uses an old field name.', "L'exemple de README.md:4 utilise un ancien nom de champ.")
+    .replace('The example fails when copied.', "L'exemple échoue une fois copié.");
+  assert.deepEqual(checkText(t, french), []);
+  assert.match(checkText(t, french.replace('## Findings', '## Constats')).join('\n'), /unexpected sections: Constats/);
+});
+
+test('a Dismissed false positive sits under Planned later with its decision and is not counted', (t) => {
+  const dismissed = `## Planned later
+
+### DOC-02 · Medium · Documentation / Consistency with the code · Confirmed · Dismissed
+
+**The CLI flag looked undocumented**
+
+- **Expected** Each flag is documented.
+- **Observed** \`--fast\` seemed absent from README.md:9.
+- **Impact** None: the flag is documented in docs/cli.md.
+- **Decision** false positive, "documented in docs/cli.md", audits/decisions.md line 1.
+
+## Changes since baseline
+
+DOC-02 dismissed by a committed decision.
+
+## Coverage and limitations`;
+  const report = validReport.replace('## Coverage and limitations', dismissed);
+  assert.deepEqual(checkText(t, report), []);
+  assert.match(checkText(t, report.replace('- **Decision** false', '- **Note** false')).join('\n'), /no \*\*Decision\*\* bullet/);
+  const inFindings = validReport.replace('Confirmed · New', 'Confirmed · Dismissed');
+  assert.match(checkText(t, inFindings).join('\n'), /status Dismissed in section Findings/);
+});
+
+test('from 2.11.0, sub-categories not assessed must be named; older reports are not held to it', (t) => {
+  const counts = '- **Sub-categories** 1 assessed, 0 not applicable, 2 not assessed';
+  const report = (version, detail) => validReport
+    .replace('Compare the documented example with the implementation.', `Compare the documented example with the implementation. Skill version ${version}.`)
+    .replace('- **Criteria mode** supplied criteria only', '- **Criteria mode** built-in grid')
+    .replace('- **Sub-categories** 1 assessed, 0 not applicable, 0 not assessed\n- **Criteria** 1 assessed, 0 not applicable, 0 not assessed\n', `${counts}${detail}\n`);
+  const bare = report('2.11.0', '');
+  assert.deepEqual(checkText(t, bare), ['**Sub-categories** counts 2 not assessed: name each one, with the reason, beneath the bullet']);
+  assert.deepEqual(checkText(t, report('2.11.0', '\n  - Usage and configuration: no configuration file found.\n  - Contracts and compatibility: no API in scope.')), []);
+  assert.deepEqual(checkText(t, report('2.11.0', ': Usage and configuration and Contracts, out of time.')), []);
+  assert.deepEqual(checkText(t, report('2.9.0', '')), []);
+  assert.deepEqual(checkText(t, report('2.10.1', '')), [], '2.10.x reports predate the rule');
+});
+
+test('deep-audit subsections may cite only findings of the report', (t) => {
+  const deep = (rows) => `${validReport}\n### Threat model\n\n| Entry point or trust boundary | Locator | STRIDE threats considered | Findings |\n| --- | --- | --- | --- |\n| README → user | \`README.md\` | Tampering | DOC-01 |\n\n### Attack chains\n\n${rows}\n`;
+  assert.deepEqual(checkText(t, deep('- **C1** DOC-01: copied example. Combined: Low.')), []);
+  assert.deepEqual(checkText(t, deep('- **C1** DOC-01 → SEC-07: invented step.')), ['Attack chains cites SEC-07, which is no finding of this report']);
+  assert.deepEqual(checkText(t, deep('- **C1** DOC-01 (CWE-89, CVE-2024-12345): references are not findings.')), []);
+});
+
 test('requires details for each report header field', (t) => {
   const report = validReport
     .replace(/^- \*\*Scope\*\*.+$/m, '- **Scope** <!-- fill in scope -->')

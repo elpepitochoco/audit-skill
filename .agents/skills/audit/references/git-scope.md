@@ -1,5 +1,7 @@
 # Git scope
 
+Report gaps other than the stated goal as findings only when the change causes or exposes them. Pre-existing gaps in the touched code that the change neither causes nor claims to fix go to Coverage and limitations as notes.
+
 Use the two snapshots that define the requested change. Record the comparison mode and versions in **Scope**. Read unchanged dependencies and context from the same snapshot as the evidence they support.
 
 For patch reads, apply the comparison arguments below to `git --no-pager --no-optional-locks -c diff.autoRefreshIndex=false diff --no-ext-diff --no-textconv`. This keeps automatic index refresh and repository-configured presentation helpers out of the audit read. Read the relevant blobs separately when the raw comparison cannot display their contents. [Git diff options](https://git-scm.com/docs/diff-options) · [Git diff configuration](https://git-scm.com/docs/diff-config.html)

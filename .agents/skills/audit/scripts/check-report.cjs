@@ -11,7 +11,8 @@ const { reportLines, bulletDetails } = require('./report-markdown.cjs');
 
 const REFERENCES = path.join(__dirname, '..', 'references');
 const PRIORITIES = ['Critical', 'High', 'Medium', 'Low', 'Informational'];
-const STATUSES = ['New', 'Still present', 'Fixed', 'Not reverified', 'Reappeared', 'Planned later'];
+const STATUSES = ['New', 'Still present', 'Fixed', 'Not reverified', 'Reappeared', 'Planned later', 'Dismissed'];
+const CLOSED = ['Planned later', 'Dismissed']; // closures listed under Planned later
 const LABELS = ['Date', 'Branch / commit', 'Local changes', 'Scope', 'Criteria mode', 'Checks and references', 'Baseline'];
 const CRITERIA_MODE = /^(\*\*|`)?(?:built-in grid|extended grid|supplied criteria only)\1(?=$|[ \t]*[.,:;(–—])/i;
 const SECTIONS = ['Summary', 'Findings', 'Planned later', 'Changes since baseline', 'Coverage and limitations'];
@@ -23,6 +24,9 @@ const TRACE_HEADER = ['Requirement and source', 'Result', 'Observed or missing e
 const TRACE_RESULTS = ['Met', 'Gap', 'To verify', 'Not applicable', 'Partial', 'Not checked', 'Blocked'];
 const TRACE_HEADING = '### Requirements traceability';
 const COVERAGE_SECTION = 'Coverage and limitations';
+const DEEP_SUBSECTIONS = ['Threat model', 'Attack chains'];
+// External identifiers shaped like finding IDs (CWE-89, CVE-2024-12345), which those subsections may cite.
+const REFERENCE_PREFIXES = new Set(['CWE', 'CVE', 'CAPEC', 'OSV', 'PYSEC', 'RUSTSEC', 'GO', 'ISO', 'RFC', 'NIST', 'ASVS']);
 
 // Axis / sub-category pairs from the grid table in criteria.md.
 const GRID = new Set(
@@ -225,6 +229,20 @@ function checkBytes(bytes, file, forbid = []) {
         errors.push(`Coverage and limitations needs a **${label}** bullet with counts`);
       }
     }
+    // Since 2.11.0, a sub-category or criterion not assessed is named, never left as a bare count.
+    // Older reports stay valid, as the rule did not exist when they were written (2.10.x came from a branch without it).
+    const version = /Skill version (\d+)\.(\d+)/i.exec(text);
+    if (version && (Number(version[1]) > 2 || (Number(version[1]) === 2 && Number(version[2]) >= 11))) {
+      const raw = body(COVERAGE_SECTION, sourceLines);
+      raw.forEach((line, index) => {
+        const label = /^- \*\*(Sub-categories|Criteria)\*\*(.*)$/.exec(line);
+        const missing = label && /(\d+) not assessed/.exec(label[2]);
+        if (!missing || Number(missing[1]) === 0) return;
+        let detail = label[2].replace(/^.*?\d+ not assessed[.,;:]?/, '');
+        for (let i = index + 1; i < raw.length && (/^(?: {2}|\t)/.test(raw[i]) || !raw[i].trim()); i++) detail += ` ${raw[i]}`;
+        if (!/[A-Za-z]{3,}/.test(detail)) errors.push(`**${label[1]}** counts ${missing[1]} not assessed: name each one, with the reason, beneath the bullet`);
+      });
+    }
     // The next re-audit reads this list to know which files were read; it must name them.
     const rotation = coverage.find((line) => line.startsWith('- **Rotation**'));
     if (rotation !== undefined && !/`[^`]+`/.test(rotation)) errors.push('**Rotation** must name the files read in full, each in backticks');
@@ -274,7 +292,7 @@ function checkBytes(bytes, file, forbid = []) {
       }
       if (!['Confirmed', 'To verify'].includes(cert)) errors.push(`${where}: bad certainty "${cert}"`);
       if (!STATUSES.includes(status)) errors.push(`${where}: bad status "${status}"`);
-      if ((section === 'Planned later') !== (status === 'Planned later')) errors.push(`${where}: status ${status} in section ${section}`);
+      if ((section === 'Planned later') !== CLOSED.includes(status)) errors.push(`${where}: status ${status} in section ${section}`);
       const end = headingIndices[position + 1] ?? part.length;
       const block = part.slice(i + 1, end);
       const title = block.find((line) => line.trim())?.trim() ?? '';
@@ -372,6 +390,18 @@ function checkBytes(bytes, file, forbid = []) {
     findingsById,
     errors,
   );
+  // Deep-audit subsections reference findings by ID and never stand in for one.
+  if (coverageHeading >= 0) {
+    let subsection = null;
+    for (const line of lines.slice(coverageHeading + 1, sectionEnd(coverageHeading))) {
+      if (line.startsWith('### ')) subsection = DEEP_SUBSECTIONS.includes(line.slice(4).trim()) ? line.slice(4).trim() : null;
+      else if (subsection) {
+        for (const [id, prefix] of line.matchAll(/\b([A-Z][A-Z0-9]*)-\d{2,}\b/g)) {
+          if (!REFERENCE_PREFIXES.has(prefix) && !findingsById.has(id)) errors.push(`${subsection} cites ${id}, which is no finding of this report`);
+        }
+      }
+    }
+  }
   const placeholder = sourceLines.find((line) => line.includes('<fill:'));
   if (placeholder) errors.push(`unfilled skeleton placeholder: ${placeholder.trim().slice(0, 80)}`);
   // publish-report.cjs reads these to fill a Summary row written as "auto"; non-enumerable, so errors stay a plain list.
@@ -472,4 +502,4 @@ function run(args) {
 
 if (require.main === module) process.exitCode = run(process.argv.slice(2));
 
-module.exports = { check, checkBytes, compileForbiddenPattern, run };
+module.exports = { check, checkBytes, compileForbiddenPattern, run, STATUSES };

@@ -4,6 +4,18 @@ The raw run reports are published in [runs/](runs/). Older entries below retain 
 
 Runs with and without the skill are compared in [2.2.0](#2026-11-26--with-and-without-the-skill-and-lighter-rules-220) and [2.3.0](#2026-11-27--skill-against-a-plain-prompt-cases-1-and-29); see [the comparison mode](README.md) of `run.sh`.
 
+## 2026-11-29 — merge of the samir branch, 2.11.0
+
+`samir` (depth presets, Dismissed decisions, external scanners, entropy and HTML leads, report language, References/Flow/Reproduction bullets, named coverage gaps, GitHub Actions example, repeat and semgrep baselines) merged into 2.10.1. Environment: Windows, Node.js 24.21.0, Git 2.45.1.windows.1.
+
+| Check | Observed outcome |
+| --- | --- |
+| Complete deterministic suite | 169 tests: 168 passed, 0 failed, 1 skipped (the tab/newline filename test) |
+| Instruction size | Core (SKILL.md, criteria, report, tracking) 30,985 of 31,000 bytes; all instructions 56,443 of 64,000; every file under 8,000 |
+| Archived reports | `archive-format.test.js` unchanged: 2.10.x reports are not held to the named-coverage rule, which starts at 2.11.0 |
+
+No agent run: cases 80–88 and the public benchmarks were not replayed after the merge, so no quality or cost change is claimed.
+
 ## 2026-11-29 — correction of implementation verification findings, 2.10.1
 
 A local implementation verification (not committed) confirmed three findings, reproduced and corrected on `codex`: VER-01, a valid finding heading could disappear from JSON and SARIF; VER-02, the negative authorization fixture accepted absent identities; VER-03, usage ingestion accepted impossible token counters. Earlier reports and result entries are preserved.

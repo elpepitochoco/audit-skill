@@ -68,6 +68,24 @@ test('converts active and planned findings to SARIF results with locations', () 
   assert.deepEqual(run.tool.driver.rules.map((r) => r.id).sort(), ['quality-code-quality', 'security-input-validation', 'security-secrets-and-sensitive-data']);
 });
 
+test('a Dismissed false positive becomes a suppressed result with its own justification', () => {
+  const text = report.replace('Confirmed · Planned later', 'Confirmed · Dismissed');
+  const planned = toSarif(text).runs[0].results.find((r) => r.partialFingerprints.auditFindingId === 'GEN-04');
+  assert.match(planned.suppressions[0].justification, /^Dismissed as a false positive/);
+  assert.equal(planned.properties.status, 'Dismissed');
+});
+
+test('carries CWE IDs from the References bullet as code scanning tags', () => {
+  const text = report.replace('holds `pk_prod_…`.', 'holds `pk_prod_…`.\n- **References** CWE-798, OWASP A07:2021; see also cwe-312.');
+  const [run] = toSarif(text).runs;
+  const [key, carried] = run.results;
+  assert.deepEqual(key.properties.tags, ['external/cwe/cwe-798', 'external/cwe/cwe-312']);
+  assert.equal(carried.properties.tags, undefined);
+  const rule = run.tool.driver.rules.find((r) => r.id === key.ruleId);
+  assert.deepEqual(rule.properties.tags, ['security', 'external/cwe/cwe-798', 'external/cwe/cwe-312']);
+  assert.deepEqual(run.tool.driver.rules.find((r) => r.id === 'quality-code-quality').properties.tags, []);
+});
+
 test('converts the published example report', () => {
   const text = readFileSync(join(__dirname, '..', 'examples', '2026-11-26_10-00-00-publications.md'), 'utf8');
   const [run] = toSarif(text, 'audits/2026-11-26_10-00-00-publications.md').runs;
@@ -76,6 +94,23 @@ test('converts the published example report', () => {
   const { artifactLocation, region } = run.results[0].locations[0].physicalLocation;
   assert.equal(artifactLocation.uri, 'audits/2026-11-26_10-00-00-publications.md', 'a finding with no cited file points to the report');
   assert.ok(text.split('\n')[region.startLine - 1].startsWith('### '));
+});
+
+test('CWE sets distinguish rules in the same category without depending on reference order', () => {
+  const block = (id, refs = '') => `### ${id} · High · Security / Input validation · Confirmed · New\n\n**Example**\n\n- **Observed** \`src/input.js:1\`\n- **References** ${refs}\n`;
+  const [run] = toSarif('## Findings\n\n' + [
+    block('GEN-01', 'CWE-79'), block('GEN-02', 'CWE-89'), block('GEN-03'),
+    block('GEN-04', 'CWE-79, CWE-89'), block('GEN-05', 'CWE-89, CWE-79, CWE-89'),
+  ].join('\n')).runs;
+  assert.equal(run.tool.driver.rules.length, 4);
+  const rules = new Map(run.tool.driver.rules.map((r) => [r.id, r]));
+  const [xss, sql, untagged, combined, reordered] = run.results;
+  assert.notEqual(xss.ruleId, sql.ruleId);
+  assert.notEqual(untagged.ruleId, xss.ruleId);
+  assert.deepEqual(rules.get(xss.ruleId).properties.tags, ['security', 'external/cwe/cwe-79']);
+  assert.deepEqual(rules.get(sql.ruleId).properties.tags, ['security', 'external/cwe/cwe-89']);
+  assert.deepEqual(rules.get(untagged.ruleId).properties.tags, ['security']);
+  assert.equal(combined.ruleId, reordered.ruleId);
 });
 
 test('the location comes from Observed and keeps the link encoding', () => {
