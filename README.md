@@ -2,6 +2,8 @@
 
 An agent skill that audits code, documents, data or processes. It compares an observed state with explicit criteria and produces verifiable findings, ranked by impact, with proposed fixes. Each run adds a Markdown report to `audits/` in the audited project. Keep that folder, committed or not, so the next run can compare with it.
 
+> **Status: unstable.** The skill is under active development and changes often: its rules, report format details, scripts and benchmark cases may change between releases. Reports from earlier versions stay readable as a baseline, but pin a version (see [CHANGELOG.md](CHANGELOG.md)) if you depend on its exact behavior.
+
 ## Install
 
 Built for Claude, Codex and Gemini. Tested so far with Claude Code and Codex; Gemini is not tested yet.
