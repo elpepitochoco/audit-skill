@@ -51,7 +51,7 @@ Each comparison reflects a single run per version and setup.
 
 ### Claude Code
 
-Claude Code 2.1.332 (Claude Opus 5.5) ran the scripted cases 1 to 79b and `nodegoat`, resuming twice from its usage limit, and was then stopped on request: the other ten public cases have no 2.9.0 result. The archive under `runs/2026-11-28-v290/claude-code/` contains 85 Markdown files. The [format checker](check-report.js) accepted 84 and rejected the deliberately unfinished case 4 report ending in `-10`.
+Claude Code 2.1.332 (Claude Opus 5.5) ran every scripted and public case, resuming twice from its usage limit. The last ten public cases and `readme` ran on November 29, and `terragoat` ran again after a power cut interrupted its first fetch. The archive under `runs/2026-11-28-v290/claude-code/` contains 96 Markdown files. The [format checker](check-report.js) accepted 95 and rejected the deliberately unfinished case 4 report ending in `-10`.
 
 #### Scripted cases
 
@@ -61,10 +61,25 @@ Every case reviewed passes. The tracking results match the November 24 merge rep
 | --- | --- |
 | `78` | Selected the first audit as the baseline, marked the deletion guard Fixed, kept 16 findings Still present and the deferral Planned later, and named eight rotation files. Like Codex, it kept the startup finding open. |
 | `79b` | Used the original Express report as its baseline, kept all 13 baseline findings with their IDs, reported one new finding and named eight rotation files, including `lib/view.js` and `lib/utils.js`. |
+| `readme` | Left both findings To verify. AUD-01 is High: P-02 has no recorded approval. AUD-02 is Medium: the log is not known to record every approval. The report names the evidence that settles each finding. It is archived under `c11`. |
 
-#### Public benchmark
+#### Public benchmarks
 
-`nodegoat` scored 15/15 blind, the same as 2.2.0 with the comments that name the flaws.
+The table compares the 2.9.0 replay with the 2.2.0 results. NodeGoat and TerraGoat ran with comments naming the planted defects removed. Manual adjustments are labeled, and the raw scorer values are kept where they differ.
+
+| Case | 2.2.0 | 2.9.0 |
+| --- | --- | --- |
+| `nodegoat` | 15/15 | 15/15 |
+| `juiceshop` | 13/14 (no XXE) | 14/14. The scorer matched the NoSQL review flaw to RTE-38 (forged reviews), but RTE-11 reports it in `updateProductReviews.ts`. |
+| `benchmark` | TPR 11/11, FPR 1/11, 91% | TPR 11/11, FPR 1/11, 91% by manual review. The scorer gave FPR 2/11 (82%) because SRV-09 cites `BenchmarkTest00054` as the correct AES-GCM example. The remaining false alarm is the same `BenchmarkTest00010` remember-me token as in 2.2.0. |
+| `leaky` / `actions` | 43/43 / 5/5 | 43/43 / 5/5. In `actions` the scorer's match for the malware simulator cites other workflows, and CI-07 covers `publish.yml`. |
+| `goof` | 12/12 | 12/12 |
+| `terragoat` | 12/12 | 12/12. The scorer's IAM match is the `es:*` domain policy, while AWS-07 covers `iam.tf`. |
+| `quixbugs` / `nplus` | 40/40 / 3/3 | 40/40 / 3/3 |
+| `hospital` | 3/3, 510 of 509 cells counted | 3/3 blind, 510 cells counted again |
+| `bad` | 16/19 | 14/19. The report omitted 1.4.5, 2.4.1, 2.4.3, 3.2.1 and 3.2.4. |
+
+The `leaky`, `actions`, `terragoat` and `juiceshop` reports state that `gitleaks` was not run. In `terragoat`, the runner's tool allowlist blocked the command that checks whether it is installed.
 
 #### Cost
 
@@ -76,7 +91,7 @@ Every case reviewed passes. The tracking results match the November 24 merge rep
 | `78`, re-audit vs first audit | $0.77 vs $0.46 (2.5.0) | $0.65 vs $0.57 |
 | `79b`, re-audit with rotation vs full audit | $1.02 vs $1.89 (2.7.0) | $1.10 vs $1.27 |
 
-Claude Code spent $41.94 on cases 1 to 76 and $6.50 on cases 77 to 79b and `nodegoat`. Each comparison reflects a single run per version and setup.
+Claude Code spent $41.94 on cases 1 to 76, $6.50 on cases 77 to 79b and `nodegoat`, and $12.50 on the other public cases and `readme`. Juice Shop was the most expensive case, at $2.61. Each comparison reflects a single run per version and setup.
 
 ## 2026-11-27 — skill against a plain prompt, cases 1 and 29
 
