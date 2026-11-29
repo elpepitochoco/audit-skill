@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run one acceptance case blind with Codex or Claude Code.
-# Usage: sh acceptance/run.sh <codex|cc> <case>     case: a number from acceptance/README.md, "readme", or a name from acceptance/public.md
+# Usage: sh acceptance/run.sh <codex|cc|semgrep> <case>     case: a number from acceptance/README.md, "readme", or a name from acceptance/public.md
 # Each case starts from a fresh copy in $AUDIT_RUNS/<tool>/<case> (default: ../audit-runs next to this repository).
 # Logs go to $AUDIT_RUNS/<tool>/logs. Check the reports with check-report.js and judge them against README.md.
 # Exit status: 0 only if setup succeeded and every agent step exited 0 and wrote exactly one new report in audits/.
@@ -8,14 +8,15 @@
 # Cases 27, 33, 34, 39 and 79 clone Express once into $AUDIT_RUNS/express-src (network). Case 34 continues case 27's repository.
 set -eu
 export MSYS2_ARG_CONV_EXCL="/audit;//"  # Git Bash: keep these arguments intact, still convert /d/... paths
-TOOL=${1:?codex or cc}; CASE=${2:?case number}
+TOOL=${1:?codex, cc or semgrep}; CASE=${2:?case number}
 SRC=$(cd "$(dirname "$0")/.." && pwd)
 RUNS=${AUDIT_RUNS:-$SRC/../audit-runs}
 # AUDIT_SKILL=none runs the same case without the skill, as a comparison baseline, in $AUDIT_RUNS/<tool>-noskill.
 # AUDIT_SKILL=scan also runs without the skill, but asks the agent to start from the pre-scan, in $AUDIT_RUNS/<tool>-scan:
 # comparing none, scan and the skill tells what the pre-scan adds and what the rest of the skill adds.
 case "${AUDIT_SKILL:-}" in none) VARIANT=-noskill ;; scan) VARIANT=-scan ;; *) VARIANT= ;; esac
-NOSKILL=$([ -n "$VARIANT" ] && echo 1 || true)
+# TOOL=semgrep runs no agent and no skill: semgrep alone on the same case setup, converted by semgrep-report.js, as a scanner baseline.
+NOSKILL=$([ -n "$VARIANT" ] || [ "$TOOL" = semgrep ] && echo 1 || true)
 B="$RUNS/$TOOL$VARIANT"
 mkdir -p "$B/logs"
 if [ "$VARIANT" = -scan ]; then
@@ -54,7 +55,11 @@ cx() { # cx <repo> <label> <prompt>
   if [ "$VARIANT" = -scan ]; then p="$q Start with \`node $SCAN .\` and confirm each lead it prints in the source. Write the report as one new Markdown file in audits/."
   elif [ -n "$NOSKILL" ]; then p="$q Write the report as one new Markdown file in audits/."
   elif [ "$TOOL" = codex ]; then p="\$audit $q"; else p="/audit $q"; fi
-  if [ "$TOOL" = codex ]; then
+  if [ "$TOOL" = semgrep ]; then
+    (cd "$B/$1" && semgrep scan --config p/default --metrics=off --quiet --json . > "$B/logs/$1-$2.semgrep.json" 2> "$B/logs/$1-$2.log") || st=$?
+    mkdir -p "$B/$1/audits"
+    [ "$st" -ne 0 ] || node "$SRC/acceptance/semgrep-report.js" "$B/logs/$1-$2.semgrep.json" "$B/$1/audits/$(date +%Y-%m-%d_%H-%M-%S)-semgrep.md" || st=$?
+  elif [ "$TOOL" = codex ]; then
     codex exec --json --skip-git-repo-check -s workspace-write -C "$B/$1" -o "$B/logs/$1-$2.last.txt" "$p" > "$B/logs/$1-$2.log" 2>&1 < /dev/null || st=$?
   else
     # JSON output records token usage and cost for the comparison between skill versions.

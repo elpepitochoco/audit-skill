@@ -3,7 +3,7 @@
 // Offline regression for run.sh: a stub agent replaces Claude Code, so no model is called.
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { delimiter, join } = require('node:path');
 const test = require('node:test');
@@ -96,4 +96,22 @@ test('a case with no parameters asks both modes for a whole-repository audit', {
     assert.equal(result.status, 0, result.stderr);
     assert.match(readFileSync(join(dir, 'runs', mode ? 'cc-noskill' : 'cc', 'prompt.txt'), 'utf8'), expected);
   }
+});
+
+test('the semgrep tool runs no agent and no skill and writes a scored report', { skip: !hasSh }, (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'audit-run-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const json = JSON.stringify({ version: '1.0.0', results: [{ check_id: 'a.b.sqli', path: 'src/billing.js', start: { line: 3 }, extra: { severity: 'ERROR', message: 'SQL injection.' } }] });
+  writeFileSync(join(dir, 'semgrep'), `#!/bin/sh\nprintf '%s' '${json}'\n`);
+  chmodSync(join(dir, 'semgrep'), 0o755);
+  const result = spawnSync('sh', [join(__dirname, 'run.sh'), 'semgrep', '1'], {
+    encoding: 'utf8',
+    env: { ...process.env, ...gitIdentity, AUDIT_RUNS: join(dir, 'runs'), PATH: `${dir}${delimiter}${process.env.PATH}` },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const repo = join(dir, 'runs', 'semgrep', 'c1');
+  const [report] = readdirSync(join(repo, 'audits'));
+  assert.match(report, /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-semgrep\.md$/);
+  assert.match(readFileSync(join(repo, 'audits', report), 'utf8'), /### SG-01 · High · Security \/ Input validation/);
+  assert.throws(() => readdirSync(join(repo, '.claude')), 'no skill installed');
 });

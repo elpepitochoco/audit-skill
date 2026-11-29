@@ -34,6 +34,17 @@ The runner fetches the pinned commit once into `../audit-runs/src/` and builds a
 
 The scorer reads only active findings. It credits an expected item when one finding matches all its keywords, in the title first, otherwise in the bullets, and lists the findings that matched nothing. For `benchmark` it reports the true and false positive rates and their difference, the score the OWASP Benchmark uses. The match is by keyword: check every miss and every unmatched finding by hand before quoting a score, and note them in [RESULTS.md](RESULTS.md).
 
+## Protocol for a result worth quoting
+
+One run per cell shows what a run can do, not what it usually does: the same case has moved by several items between two runs of the same tool. Before quoting a score or comparing versions:
+
+1. **Three runs or more per tool and case**, each on a fresh repository: `sh acceptance/repeat.sh cc nodegoat 3`. Score them in one call, which adds the mean, minimum and maximum, and lists the items some runs missed: `node acceptance/score-public.js nodegoat ../audit-runs/repeat-*/cc/nodegoat/audits/*.md`.
+2. **A scanner baseline on the same setup**: `sh acceptance/repeat.sh semgrep nodegoat 1`, scored the same way. It runs `semgrep scan --config p/default` with no agent and no skill, and `semgrep-report.js` turns its results into findings the scorers read. One run is enough, since semgrep is deterministic for a pinned rule set; record its version. The skill should beat it on recall without a worse false positive rate (`benchmark`), and the items only the skill finds show what reading the code adds.
+3. **The skill-less agent** (`AUDIT_SKILL=none`) on the same cases, so the table separates what the model finds alone, what semgrep finds, and what the skill adds.
+4. In [RESULTS.md](RESULTS.md), report the mean and range per cell, the number of runs, the tool and model versions, the token cost per run (`usage.js`), and every manual adjustment of a scorer result.
+
+A difference smaller than the range of the runs is not a difference.
+
 ## Known limits
 
 - NodeGoat and TerraGoat name their flaws in code comments ("Insecure use of eval()", "bucket is not encrypted"). The runner deletes those comments, with NodeGoat's commented-out fixes, before the first commit. Runs before 2026-11-27 kept them and measure whether the skill reports and ranks what it reads, more than discovery. Names in the code (`eval`, `publicly_accessible`) still point at some flaws.

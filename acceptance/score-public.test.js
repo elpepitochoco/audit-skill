@@ -70,6 +70,14 @@ test('a keyword match on another file than the documented one is flagged', (t) =
   assert.equal(rows.eks.located, true, 'a miss is not a location problem');
 });
 
+test('repeated runs report the score spread and the items some runs missed', () => {
+  const { summary } = require('./score-public.js');
+  const rows = (oks) => oks.map((ok, i) => ({ ref: `item${i}`, ok }));
+  const out = summary([rows([true, true, false]), rows([true, false, false]), rows([true, true, true])]);
+  assert.equal(out, 'Across 3 runs: mean 2.0/3, min 1, max 3\n   2/3 item1\n   1/3 item2');
+  assert.match(summary([rows([true]), rows([true])]), /every expected item found in every run/);
+});
+
 test('an unknown bench is an error', (t) => {
   assert.throws(() => run(t, 'nope', ''), /unknown bench/);
 });

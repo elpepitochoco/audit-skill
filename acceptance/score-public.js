@@ -179,8 +179,10 @@ function score(bench, file) {
 if (require.main === module) {
   const [bench, ...files] = process.argv.slice(2);
   if (!bench || !files.length) { console.error('usage: node acceptance/score-public.js <bench> <report.md>...'); process.exit(2); }
+  const runs = [];
   for (const file of files) {
     const rows = score(bench, file);
+    runs.push(rows);
     if (bench === 'benchmark') {
       const tp = rows.filter((r) => r.want === 'vulnerable' && r.ok).length, fp = rows.filter((r) => r.want === 'safe' && !r.ok).length;
       console.log(`TPR ${tp}/11, FPR ${fp}/11, Benchmark score (TPR-FPR) ${Math.round((tp - fp) / 11 * 100)}% ${file}`);
@@ -192,6 +194,20 @@ if (require.main === module) {
     if (rows.unmatched && rows.unmatched.length) console.log(`  unmatched active findings, judge by hand: ${rows.unmatched.join(', ')}`);
     if (ANSWERS.test(fs.readFileSync(file, 'utf8'))) console.log('  WARNING: the report cites a published answer key; if it used it, the run is not blind');
   }
+  if (runs.length > 1) console.log(summary(runs));
 }
 
-module.exports = { score, BENCH };
+// Across repeated runs of one case: the score spread, and how often each expected item was found.
+function summary(runs) {
+  const hits = runs.map((rows) => rows.filter((r) => r.ok).length);
+  const mean = hits.reduce((a, b) => a + b, 0) / hits.length;
+  const lines = [`Across ${runs.length} runs: mean ${mean.toFixed(1)}/${runs[0].length}, min ${Math.min(...hits)}, max ${Math.max(...hits)}`];
+  runs[0].forEach((r, i) => {
+    const found = runs.filter((rows) => rows[i].ok).length;
+    if (found < runs.length) lines.push(`  ${String(found).padStart(2)}/${runs.length} ${r.ref}`);
+  });
+  if (lines.length === 1) lines.push('  every expected item found in every run');
+  return lines.join('\n');
+}
+
+module.exports = { score, summary, BENCH };
