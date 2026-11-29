@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs');
+const { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const test = require('node:test');
@@ -714,8 +714,22 @@ test('accepts a supplied criterion as the finding category only in supplied crit
 });
 
 test('the example reports pass the checker', () => {
-  const run = spawnSync(process.execPath, [checker, join(__dirname, '..', 'examples')], { encoding: 'utf8' });
+  // Reports sit at the top of examples/; subfolders hold other examples, such as CI workflows.
+  const examples = join(__dirname, '..', 'examples');
+  const reports = readdirSync(examples).filter((f) => f.endsWith('.md')).map((f) => join(examples, f));
+  assert.ok(reports.length);
+  const run = spawnSync(process.execPath, [checker, ...reports], { encoding: 'utf8' });
   assert.equal(run.status, 0, run.stdout);
+});
+
+test('the pull request workflow example passes the pre-scan CI checks', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'audit-workflow-'));
+  t.after(() => rmSync(root, { recursive: true }));
+  mkdirSync(join(root, '.github', 'workflows'), { recursive: true });
+  cpSync(join(__dirname, '..', 'examples', 'github-actions', 'audit-pr.yml'), join(root, '.github', 'workflows', 'audit-pr.yml'));
+  const scan = join(__dirname, '..', '.agents', 'skills', 'audit', 'scripts', 'scan.cjs');
+  const out = spawnSync(process.execPath, [scan, '--checks=ci', root], { encoding: 'utf8' }).stdout;
+  assert.match(out, /## CI workflows\nnone\n/, out);
 });
 
 test('coverage needs the Files count and the count that matches the criteria mode', (t) => {
