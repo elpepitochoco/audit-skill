@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.1
+
+- Documentation: acceptance results point to the published raw reports in `acceptance/runs/`; the README example identifies the current skill version.
+- Pre-scan: repeatable `--exclude=<path-prefix>` omits files or directories from tree and history leads and states the exclusions in the output. The contributing guide documents auditing this repository without historical acceptance reports.
+
 ## 2.9.0
 
 - Pre-scan: a Git history read to the end no longer reports "stopped after 512 MB of patches" nor adds "or earlier" to each history secret.

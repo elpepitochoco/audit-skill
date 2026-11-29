@@ -71,6 +71,34 @@ test('limits the scan to path prefixes and works outside Git', (t) => {
   assert.doesNotMatch(result.stdout, /README/);
 });
 
+for (const inGit of [false, true]) {
+  test(`explicit exclusions omit archives but keep similarly named paths (${inGit ? 'Git' : 'walk'})`, (t) => {
+    const root = project(t);
+    for (const dir of ['acceptance/runs', 'acceptance/runs-current']) mkdirSync(join(root, dir), { recursive: true });
+    writeFileSync(join(root, 'acceptance/runs', 'old.md'), `node archived.js\n${historyKey}\n`);
+    writeFileSync(join(root, 'acceptance/runs-current', 'README.md'), 'node current.js\n');
+    if (inGit) {
+      git(root, 'init', '-q');
+      git(root, 'add', '.');
+      git(root, 'commit', '-qm', 'Archive');
+      git(root, 'rm', '-q', 'acceptance/runs/old.md');
+      git(root, 'commit', '-qm', 'Remove archived report');
+    }
+    mkdirSync(join(root, 'acceptance/runs'), { recursive: true });
+    writeFileSync(join(root, 'acceptance/runs', 'new.md'), 'node archived.js\n');
+    const result = run(root, '--exclude=./acceptance/runs/', '--exclude=README.md', '.', 'acceptance', 'README.md');
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /Excluded path prefixes \(tree and history\): acceptance\/runs\/, README\.md/);
+    assert.match(result.stdout, /- 1 in scope/);
+    assert.match(result.stdout, /acceptance\/runs-current\/README\.md:1 `node current\.js`/);
+    assert.doesNotMatch(result.stdout, /archived\.js|old\.md|new\.md|README\.md:4/);
+    assert.match(result.stdout, /## Secrets only in the Git history\n(?:none|not checked: outside Git)/);
+    const full = run(root, '--checks=docs', '.', 'acceptance');
+    assert.equal(full.status, 0, full.stderr);
+    assert.match(full.stdout, /archived\.js/, 'archives remain scanned unless explicitly excluded');
+  });
+}
+
 test('limits a documentation scan to documentation leads and skips Git history', async (t) => {
   const { scan } = require(script);
   const root = project(t);

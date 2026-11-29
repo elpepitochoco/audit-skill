@@ -3,7 +3,7 @@
 // Read-only pre-scan: prints leads for checks the references already require
 // (secrets in the tree and the Git history, documented commands and links, pinned
 // dependencies, vendored code, tested files) and the file count for Coverage.
-// Usage: node scan.cjs [--checks=<comma-separated checks>] <target-root> [<path-prefix>...]
+// Usage: node scan.cjs [--checks=<list>] [--exclude=<path-prefix>] <target-root> [<path-prefix>...]
 // Per-file problems go under Not scanned.
 
 const { spawn, spawnSync } = require('node:child_process');
@@ -103,7 +103,7 @@ function findSecrets(line) {
 }
 
 // Reads the patches of the newest MAX_HISTORY_COMMITS commits on all refs; the caller reports the limit.
-async function historySecrets(root, prefixes, current, maxBytes) {
+async function historySecrets(root, prefixes, current, maxBytes, exclude) {
   const args = ['--no-optional-locks', '-C', root, '-c', 'core.quotepath=off', 'log', '--all', `--max-count=${MAX_HISTORY_COMMITS}`,
     '-p', '-U0', '--relative', '--no-color', '--no-ext-diff', '--no-textconv', '--date=short', '--format=commit %h %ad', '--', ...prefixes];
   const child = spawn('git', args, { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -124,7 +124,7 @@ async function historySecrets(root, prefixes, current, maxBytes) {
     }
     if (line.startsWith('commit ')) commit = line.slice(7);
     else if (line.startsWith('+++ ')) file = line.slice(4).replace(/^b\//, '');
-    else if (line.startsWith('+') && file && !file.startsWith('audits/')) {
+    else if (line.startsWith('+') && file && !file.startsWith('audits/') && !matchesPrefix(file, exclude)) {
       for (const hit of findSecrets(line.slice(1))) {
         if (current.has(hit.value)) continue;
         // git log lists newest first, so keep overwriting to end on the commit that introduced it.
@@ -262,11 +262,15 @@ const CODE = /\.(?:c?js|mjs|jsx|tsx?|py|go|rb|java|cs|php|rs|kt|swift)$/;
 const TEST = /(?:^|\/)(?:tests?|__tests__|spec)\/|[._-](?:test|spec)\.[a-z]+$|(?:^|\/)test_[^/]+\.py$|_test\.(?:go|py)$/;
 const VENDOR = /(?:^|\/)(?:vendor|third[_-]party|external)\/|\.min\.(?:js|css)$/;
 
-async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, checks } = {}) {
+function matchesPrefix(file, prefixes) {
+  return prefixes.some((p) => file === p || file.startsWith(p.replace(/\/?$/, '/')));
+}
+
+async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, checks, exclude = [] } = {}) {
   const enabled = new Set(checks ?? CHECKS);
   const inGit = git(root, ['rev-parse', '--is-inside-work-tree']) !== null;
   const all = listFiles(root, inGit);
-  const files = prefixes.length ? all.filter((f) => prefixes.some((p) => f === p || f.startsWith(p.replace(/\/?$/, '/')))) : all;
+  const files = all.filter((f) => (!prefixes.length || matchesPrefix(f, prefixes)) && !matchesPrefix(f, exclude));
   const fileSet = new Set(all);
   const out = { secrets: [], history: [], commands: [], links: [], deps: [], ci: [], containers: [], envFiles: [], pages: [], vendored: [], unread: [], untested: [] };
   const current = new Set();
@@ -303,7 +307,7 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
   }
   let historyNote = null;
   if (inGit && enabled.has('secrets')) {
-    const { hits, error, stoppedAt } = await historySecrets(root, prefixes, current, maxHistoryBytes);
+    const { hits, error, stoppedAt } = await historySecrets(root, prefixes, current, maxHistoryBytes, exclude);
     // A secret seen before the stop may have been added in an older commit than the one shown.
     for (const h of hits) out.history.push(`${h.file} ${h.type} (${h.masked}), added in ${h.commit}${stoppedAt !== null ? ' or earlier' : ''}, absent from the current tree`);
     const total = Number(git(root, ['rev-list', '--all', '--count']));
@@ -338,7 +342,7 @@ function section(title, lines, empty = 'none') {
   return `## ${title}\n${shown.length ? shown.join('\n') : empty}\n`;
 }
 
-function format(root, prefixes, { inGit, files, tests, sources, out, historyNote }, checks) {
+function format(root, prefixes, { inGit, files, tests, sources, out, historyNote }, checks, exclude) {
   const enabled = new Set(checks ?? CHECKS);
   const byExt = {};
   for (const f of files) {
@@ -349,6 +353,7 @@ function format(root, prefixes, { inGit, files, tests, sources, out, historyNote
   return [
     `# Pre-scan of ${root}${prefixes.length ? ` (paths: ${prefixes.join(', ')})` : ''}`,
     ...(checks ? [`Checks selected: ${checks.join(', ')}.`] : []),
+    ...(exclude.length ? [`Excluded path prefixes (tree and history): ${exclude.join(', ')}.`] : []),
     'Leads only: confirm each one in the source before reporting it.\n',
     `## Files\n- ${files.length} in scope${inGit ? ' (Git: tracked and untracked, ignored files excluded)' : ' (outside Git: directory walk)'}: ${exts || 'none'}\n` +
       (enabled.has('tests') ? `- ${sources.length} source files, ${tests.length} test files\n` : ''),
@@ -373,10 +378,10 @@ function format(root, prefixes, { inGit, files, tests, sources, out, historyNote
 
 async function main() {
   const { values, positionals: [target, ...prefixes] } = parseArgs({
-    options: { checks: { type: 'string' } },
+    options: { checks: { type: 'string' }, exclude: { type: 'string', multiple: true } },
     allowPositionals: true,
   });
-  if (!target) throw new Error('Usage: node scan.cjs [--checks=<comma-separated checks>] <target-root> [<path-prefix>...]');
+  if (!target) throw new Error('Usage: node scan.cjs [--checks=<list>] [--exclude=<path-prefix>] <target-root> [<path-prefix>...]');
   const checks = values.checks === undefined ? undefined : [...new Set(values.checks.split(','))];
   if (checks?.some((check) => !CHECKS.includes(check))) {
     throw new Error(`--checks must be a comma-separated list of: ${CHECKS.join(', ')}`);
@@ -384,7 +389,8 @@ async function main() {
   const root = resolve(target);
   if (!statSync(root).isDirectory()) throw new Error(`${root} is not a directory`);
   const clean = prefixes.map((p) => p.split(sep).join('/').replace(/^\.\//, ''));
-  process.stdout.write(format(root, clean, await scan(root, clean, { checks }), checks));
+  const exclude = (values.exclude ?? []).map((p) => p.split(sep).join('/').replace(/^\.\//, ''));
+  process.stdout.write(format(root, clean, await scan(root, clean, { checks, exclude }), checks, exclude));
 }
 
 if (require.main === module) {

@@ -1,6 +1,6 @@
 # Acceptance results
 
-The run reports named below are kept out of the repository; only this summary is published.
+The raw run reports are published in [runs/](runs/). Older entries below retain the external working paths used at the time; see the dated folders in `runs/` for the published archives.
 
 Runs with and without the skill are compared in [2.2.0](#2026-11-26--with-and-without-the-skill-and-lighter-rules-220) and [2.3.0](#2026-11-27--skill-against-a-plain-prompt-cases-1-and-29); see [the comparison mode](README.md) of `run.sh`.
 

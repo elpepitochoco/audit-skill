@@ -3,7 +3,7 @@ name: audit
 description: Audit a repository or a defined target against explicit criteria and write an evidenced, prioritized Markdown report in audits/, tracked across runs. Use for requested audits of code, architecture, security, documentation, accessibility, data, or processes, including defensive code and configuration reviews, audits of a commit or diff against its stated goal, performance or operability audits on request, and re-audits that check earlier findings.
 license: MIT
 metadata:
-  version: "2.9.0"
+  version: "2.9.1"
 ---
 
 # Audit
@@ -35,6 +35,7 @@ An audit is read-only on the target. The only file it writes is the new report. 
 - If `audits/` holds earlier reports, pick the baseline first with [references/tracking.md](references/tracking.md). When its incremental re-audit applies, it sets which files and findings to examine.
 - For a commit, diff or a check that names its files and criterion, read the relevant files directly. Otherwise use the pre-scan when it has checks that match the audit scope.
 - With Node.js 18.14 or later and `scripts/` installed, run `node <skill-dir>/scripts/scan.cjs [--checks=<list>] <target-root> [<path-prefix>...]`. Use path prefixes for folders or files and `--checks` for a restriction by subject. Available checks are `docs` (documented commands and Markdown links), `secrets` (tree, Git history and environment files), `dependencies`, `ci`, `containers`, `html` (page title and language), `tests` (source files no test names) and `vendor`. Combine checks with commas. For example, use `--checks=docs` for a documentation audit across the repository. Omit the option for a broad audit using the full grid.
+- For archives outside the agreed scope, repeat `--exclude=<path-prefix>` (relative to the target root, no globs). It excludes that file or directory from tree and history leads and lists the exclusions in the output. Record them in Coverage and limitations; without the script, apply the same scope by reading.
 - Use the pre-scan leads to prioritize reading and confirm each lead in the source before reporting it. A history lead already gives the file, commit and masked type, so confirm it with one `git show <commit> -- <file>`. Without the scanner or when a check is incomplete, cover the applicable checks by reading as evidence permits and record remaining gaps in Coverage and limitations.
 - The `secrets` check matches the known token formats it lists, with no entropy check. When secrets are in scope and `gitleaks` is installed, also run it on the in-scope paths with redaction and no report file (`gitleaks git --redact <target-root>` for the history, `gitleaks dir --redact <path>` for the tree) and confirm its leads like the pre-scan's. Otherwise write in Coverage and limitations that secret detection was limited to those formats.
 - Read the relevant code, configuration, documentation and tests first. For security, review white-box: trace each control in the implementation and use existing tests to see what is covered.

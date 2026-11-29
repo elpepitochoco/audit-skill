@@ -23,6 +23,16 @@ Node.js 22 or later runs the tests; the scripts themselves need 18.14. CI runs t
 
 To try the skill on a project, install your working copy with `npx skills add <path-to-this-repository>` or copy `.agents/skills/audit/` as described in the README. Copy it again after each change.
 
+## Auditing this repository
+
+`acceptance/runs/` holds historical evidence, not commands to run in this checkout. Keep it committed for benchmark verification. For an audit of the current repository, leave those archives outside the scope and run:
+
+```sh
+node .agents/skills/audit/scripts/scan.cjs --exclude=acceptance/runs .
+```
+
+For documentation only, add `--checks=docs`. Record the exclusion in the report's Scope and Coverage and limitations. To audit the archives themselves, omit the exclusion; their commands and links refer to the projects and working directories audited at the time. These archives are outside the installed skill folder and do not affect users' installations.
+
 ## Release
 
 Bump `metadata.version` in `SKILL.md` and add an entry to `CHANGELOG.md`. Raise the major version when the checker starts rejecting reports of the previous format. Earlier reports stay usable as a baseline unless the grid rows or the finding heading change; say so in `references/tracking.md` when they do.
