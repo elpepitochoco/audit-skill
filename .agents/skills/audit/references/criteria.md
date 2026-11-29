@@ -23,11 +23,11 @@ Apply each sub-category according to the repository and the evidence available. 
 | Documentation | Contribution and maintenance | Change, verification and maintenance procedures are usable. |
 | Documentation | Consistency with the code | Documented commands, paths, examples, behaviors and stated targets (standards, guarantees) match reality. |
 | Documentation | Contracts and compatibility | APIs, data formats and breaking changes are documented where their users look. |
-| Accessibility | Keyboard and focus | Navigation, tab order, visible focus. |
-| Accessibility | Structure and labels | Headings, landmarks, accessible names of controls. |
+| Accessibility | Keyboard and focus | Navigation, tab order that follows the reading order, visible focus that no script removes, a way to skip repeated blocks. |
+| Accessibility | Structure and labels | Headings, landmarks, accessible names of controls, descriptive page titles, the same name for the same function on every page. |
 | Accessibility | Forms and error messages | Fields, instructions and errors are associated. |
-| Accessibility | Contrast and readability | Contrast and readability of examined elements. |
-| Accessibility | Dynamic interfaces | Modals, notifications and live updates work with keyboard and screen reader, when this can be checked. |
+| Accessibility | Contrast and readability | Contrast and readability of examined elements, text shown as an image. |
+| Accessibility | Dynamic interfaces | Modals, notifications and live updates work with keyboard and screen reader, when this can be checked; focus or input alone never changes the page or context. |
 
 Sensitive values found in data (card numbers, credentials, unmasked personal data) belong to **Security / Secrets and sensitive data**, even when the documented schema also forbids them.
 
@@ -63,7 +63,7 @@ Calibration, to keep ratings stable across runs and tools. Adjust one level when
 - **High**: a sensitive operation lacks its authorization check; script injection in the browser or SQL injection is reachable from a URL or user input; a credential reaches logs; an administrator can act across tenants.
 - **Medium**: personal data reaches logs; a sensitive action leaves no trace; sensitive paths have no tests; a documented command fails; a write can corrupt data on failure.
 - **Low**: documentation gaps with an easy workaround, missing lint or type checks, maintainability issues.
-- Accessibility: **High** when a control, form or dialog cannot be used with a keyboard or a screen reader (unreachable control, unlabeled field, modal without focus handling); **Medium** when use is degraded (a placeholder as the only label, informative image without text alternative, contrast below the WCAG AA ratio, invisible focus, unannounced status); **Low** for structure issues that leave content usable (heading jumps, missing page language).
+- Accessibility: **High** when a control, form or dialog cannot be used with a keyboard or a screen reader (unreachable control, unlabeled field, modal without focus handling); **Medium** when use is degraded (a placeholder as the only label, informative image without text alternative, contrast below the WCAG AA ratio, invisible focus, unannounced status, a change of context on focus or input); **Low** for structure issues that leave content usable (heading jumps, missing page language).
 - Libraries and frameworks: rate by the effect on callers who use the API as documented. Behavior that is unsafe only when a caller passes untrusted input where the documentation says not to is **Low**; raise it when the documentation gives no warning or an official example does it. A dependency range that admits vulnerable versions but also patched ones is one level below a pinned vulnerable version.
 - A placeholder-looking secret is still rated as real unless the repository proves it is inert.
 - Rate a point to verify by the impact the gap would have if confirmed. The **To verify** certainty already records the missing evidence: do not lower it to Informational for that reason.

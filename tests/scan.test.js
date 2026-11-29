@@ -258,3 +258,28 @@ test('stops reading the history at its byte limit and says so', async (t) => {
   const { historyNote } = await scan(root, [], { maxHistoryBytes: 400 });
   assert.match(historyNote, /^stopped after 0 MB of patches, at commit [0-9a-f]+ /);
 });
+
+test('flags focus order, context changes and image links in HTML, once per page and pattern', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'audit-scan-'));
+  t.after(() => rmSync(root, { recursive: true }));
+  const nav = (alt) => `<a href="home.html"><img src="nav_home.gif"${alt}></a>\n`;
+  const page = (title, alt) => `<html lang="en"><head><title>${title}</title></head><body>\n${nav(alt)}`
+    + '<a href="javascript:go()" onFocus="blur();">x</a>\n<a href="a.html" onfocus="this.blur()">y</a>\n'
+    + '<select onchange="location.href = this.value;"></select>\n<input tabindex="3">\n</body></html>\n';
+  writeFileSync(join(root, 'one.html'), page('City', ''));
+  writeFileSync(join(root, 'two.html'), page('City', ' alt="Home"'));
+  writeFileSync(join(root, 'ok.html'), '<html lang="en"><head><title>Ok</title></head><body><nav><a href="#m">Skip</a></nav><main id="m"><a href="x.html">Home</a><select onchange="update(this)"></select><input tabindex="0"></main></body></html>\n');
+
+  const result = run(root, '--checks=html', '.');
+  assert.equal(result.status, 0, result.stderr);
+  const out = result.stdout;
+  assert.match(out, /- one\.html: no main landmark/);
+  assert.match(out, /- one\.html:3 onfocus handler removes focus or changes context \(2 lines: 3, 4\)/);
+  assert.match(out, /- one\.html:5 onchange handler changes context on input\n/);
+  assert.match(out, /- one\.html:3 link target is javascript:/);
+  assert.match(out, /- one\.html:6 positive tabindex/);
+  assert.match(out, /- one\.html:2 1 links hold only an image, 1 with no text alternative/);
+  assert.match(out, /- one\.html, two\.html: same page title/);
+  assert.match(out, /image links to home\.html with 2 different text alternatives/);
+  assert.doesNotMatch(out, /ok\.html/);
+});

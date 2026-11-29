@@ -210,7 +210,13 @@ const DOCKERFILE = /(?:^|\/)(?:Dockerfile|Containerfile)(?:\.[\w-]+)?$|\.Dockerf
 const ENV_FILE = /(?:^|\/)\.env(?:\.(?!example$|sample$|template$|dist$)[\w-]+)?$/;
 const HTML = /\.html?$/i;
 const CONFIG_CHECKS = [['ci', WORKFLOW], ['containers', DOCKERFILE], ['secrets', ENV_FILE], ['html', HTML]];
-const SECRET_NAME = /(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|CREDENTIALS?)/i;
+const HTML_LEADS = [
+  [/\btabindex\s*=\s*["']?[1-9]/i, 'positive tabindex: focus order may not follow the reading order'],
+  [/\bonfocus\s*=\s*["'][^"']*(?:blur|location|submit|open)\b/i, 'onfocus handler removes focus or changes context'],
+  [/\bonchange\s*=\s*["'][^"']*(?:location|submit|open)\b/i, 'onchange handler changes context on input'],
+  [/<a\s[^>]*href\s*=\s*["']?javascript:/i, 'link target is javascript:, not a real link'],
+];
+const SECRET_NAME =/(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|CREDENTIALS?)/i;
 
 // CI workflows, container files, committed environment files and HTML pages: configuration
 // mistakes a reader skims over. Each line is a lead under criteria.md's Security or Accessibility rows.
@@ -253,8 +259,45 @@ function checkConfig(kind, file, text, out) {
   } else if (kind === 'secrets') {
     out.envFiles.push(`${file}: environment file in the target`);
   } else if (/<html[\s>]/i.test(text)) {
-    if (!/<title[^>]*>\s*\S[\s\S]*?<\/title>/i.test(text)) out.pages.push(`${file}: no page title`);
+    const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(text)?.[1].replace(/\s+/g, ' ').trim();
+    if (!title) out.pages.push(`${file}: no page title`);
+    else out.titles.push([title.toLowerCase(), file]);
     if (!/<html[^>]*\slang\s*=\s*["']?\w/i.test(text)) out.pages.push(`${file}: no page language`);
+    if (/<nav[\s>]|<a\s/i.test(text) && !/<main[\s>]|role\s*=\s*["']?main/i.test(text)) out.pages.push(`${file}: no main landmark, check for a way to skip repeated blocks`);
+    // One lead per file and pattern, with its lines, so a page that repeats a pattern costs one line.
+    for (const [pattern, lead] of HTML_LEADS) {
+      const at = lines.flatMap((line, i) => (pattern.test(line) ? [i + 1] : []));
+      if (at.length) out.pages.push(`${file}:${at[0]} ${lead}${at.length > 1 ? ` (${at.length} lines: ${at.slice(0, 8).join(', ')}${at.length > 8 ? ', …' : ''})` : ''}`);
+    }
+    // Links whose only content is an image: candidates for images of text and for names that differ across pages.
+    for (const m of text.matchAll(/<a\s[^>]*href\s*=\s*["']?([^"'\s>]+)[^>]*>\s*<img\b([^>]*)>\s*<\/a>/gi)) {
+      const alt = /\balt\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(m[2]);
+      const name = (alt?.[1] ?? alt?.[2] ?? alt?.[3] ?? '').trim();
+      const line = text.slice(0, m.index).split('\n').length;
+      out.imageLinks.push([m[1], name, `${file}:${line}`]);
+    }
+  }
+}
+
+// Cross-page HTML leads: one title shared by several pages, and one link target named differently across pages.
+function crossPageLeads(out) {
+  const byTitle = new Map();
+  for (const [title, file] of out.titles) byTitle.set(title, [...(byTitle.get(title) ?? []), file]);
+  for (const files of byTitle.values()) if (files.length > 1) out.pages.push(`${files.join(', ')}: same page title`);
+  const byHref = new Map();
+  const byFile = new Map();
+  for (const [href, name, at] of out.imageLinks) {
+    const [file, line] = at.split(/:(?=\d+$)/);
+    byFile.set(file, [...(byFile.get(file) ?? []), [line, name]]);
+    if (!byHref.has(href)) byHref.set(href, new Map());
+    byHref.get(href).set(name, at);
+  }
+  for (const [file, links] of byFile) {
+    const unnamed = links.filter(([, name]) => !name).length;
+    out.pages.push(`${file}:${links[0][0]} ${links.length} links hold only an image${unnamed ? `, ${unnamed} with no text alternative` : ''}: check for images of text`);
+  }
+  for (const [href, names] of byHref) {
+    if (names.size > 1) out.pages.push(`${[...names.values()].join(', ')}: image links to ${href} with ${names.size} different text alternatives`);
   }
 }
 
@@ -268,7 +311,7 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
   const all = listFiles(root, inGit);
   const files = prefixes.length ? all.filter((f) => prefixes.some((p) => f === p || f.startsWith(p.replace(/\/?$/, '/')))) : all;
   const fileSet = new Set(all);
-  const out = { secrets: [], history: [], commands: [], links: [], deps: [], ci: [], containers: [], envFiles: [], pages: [], vendored: [], unread: [], untested: [] };
+  const out = { secrets: [], history: [], commands: [], links: [], deps: [], ci: [], containers: [], envFiles: [], pages: [], titles: [], imageLinks: [], vendored: [], unread: [], untested: [] };
   const current = new Set();
   const texts = new Map();
   for (const file of files) {
@@ -301,6 +344,7 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
       out.unread.push(`${file} (${error.code || error.message})`);
     }
   }
+  crossPageLeads(out);
   let historyNote = null;
   if (inGit && enabled.has('secrets')) {
     const { hits, error, stoppedAt } = await historySecrets(root, prefixes, current, maxHistoryBytes);
