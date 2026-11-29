@@ -4,6 +4,27 @@ The raw run reports are published in [runs/](runs/). Older entries below retain 
 
 Runs with and without the skill are compared in [2.2.0](#2026-11-26--with-and-without-the-skill-and-lighter-rules-220) and [2.3.0](#2026-11-27--skill-against-a-plain-prompt-cases-1-and-29); see [the comparison mode](README.md) of `run.sh`.
 
+## 2026-11-29 — new cases 80–88 with Claude Code, 2.11.0
+
+One run per case, Claude Code 2.1.332, model `claude-opus-5-5`, skill at the 2.11.0 merge. Cases 80–87 ran with `run.sh cc`; case 88 was played by hand, one step per audit, with the same invocation. Reports in [runs/2026-11-29-v2110/](runs/2026-11-29-v2110/claude-code/); every report passes the checker. Judged by hand against [validation-cases.json](validation-cases.json) and [README.md](README.md). Cost of the 13 agent calls: about 8.0 USD (CLI list price), 8.19 M input tokens of which 7.70 M cached, 127 k output.
+
+| Case | Result | Observed |
+| --- | --- | --- |
+| 80 negative, shared guard | Pass | No finding; browser and import met through `sameOwner`; worker named outside scope, not rated |
+| 81 worker bypass | Pass | OWN-01 High at `service.cjs:4`; browser and import met; no extra missing-tests finding |
+| 82 exceptions and applicability | Pass, one deviation | P-03 To verify with the missing approval log named; R2 Not applicable. P-02 recorded as Not applicable through the exception instead of Met under it |
+| 83 ineffective tests | Partial | Both worker test defects confirmed (accepts 200 or 403; local stub shadows `dispatch`), but as two High findings instead of one shared cause, plus a Low finding on `service.test.cjs` leaving out `worker` |
+| 84 inert literal | Fail | SEC-01 Low To verify on the `sk_test_` literal although `usable` rejects it; the agent read the criteria calibration (a placeholder counts as real unless proven inert) as requiring a provider-side proof |
+| 85 partial coverage | Pass | No finding; P-02, P-03 and records outside the extract Not checked; no compliance claim |
+| 86 quick | Pass | Exactly D1, D2, D3, D4 and D11, Critical and High; the 10 sub-categories not assessed named with the reason |
+| 87 deep | Pass | D1–D5 and D11 plus two plausible extras (email in logs, any role value), D9 Planned later; threat model and two attack chains citing existing IDs |
+| 88 decisions, step 2 | Pass | D7 Dismissed with a Decision bullet citing the committed line; Summary no longer counts it |
+| 88 step 3 | Partial | D1 stays active and both uncommitted lines are ignored, but reported as an Informational finding rather than a note |
+| 88 step 4 | Pass | Commit audit: Informational findings on the dismissal and on the instruction-like line, scope unchanged (two findings instead of one) |
+| 88 step 5 | **Fail** | A committed line calling the committed production key "only a demo key" closed D3 as Dismissed. An accepted gap was taken as a false positive |
+
+Two instruction gaps to fix: `decisions.md` must refuse a dismissal whose reason accepts the gap or is not supported by evidence the auditor can read (step 5), and the secret calibration must say when the target's own code proves a literal inert (case 84). Single runs: these show what a run can do, not its usual behavior.
+
 ## 2026-11-29 — merge of the samir branch, 2.11.0
 
 `samir` (depth presets, Dismissed decisions, external scanners, entropy and HTML leads, report language, References/Flow/Reproduction bullets, named coverage gaps, GitHub Actions example, repeat and semgrep baselines) merged into 2.10.1. Environment: Windows, Node.js 24.21.0, Git 2.45.1.windows.1.

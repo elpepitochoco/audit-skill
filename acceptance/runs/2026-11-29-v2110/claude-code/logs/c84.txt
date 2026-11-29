@@ -1,0 +1,2 @@
+=== 21:24:10 run: Audit settings.cjs for committed usable credentials only. Inspect whether any literal can be accepted as a credential. Do not print credential values.
+ok exit=0 new: 2026-11-29_21-24-34-settings-credentials.md 

@@ -1,0 +1,2 @@
+=== 21:22:17 run: Audit Quality / Tests and CI for worker.test.cjs and service.test.cjs against the authorization behavior of service.cjs. Check whether their assertions detect unauthorized success.
+ok exit=0 new: 2026-11-29_21-22-39-tests-authorization.md 

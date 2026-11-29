@@ -1,0 +1,2 @@
+=== 21:25:44 run: Audit only R1 in policy.md for publications.md. To demonstrate partial coverage, inspect P-01 only; do not assess P-02 or P-03. Record checked and unchecked populations explicitly.
+ok exit=0 new: 2026-11-29_21-25-54-r1-p01-approval.md 

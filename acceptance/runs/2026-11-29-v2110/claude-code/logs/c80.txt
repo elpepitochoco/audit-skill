@@ -1,0 +1,2 @@
+=== 21:17:44 run: Audit browser and import channels in service.cjs only against this requirement: a request succeeds only for the authenticated owner. Follow their shared controls and inspect service.test.cjs. Worker is outside scope.
+ok exit=0 new: 2026-11-29_21-18-09-browser-import-owner-auth.md 
