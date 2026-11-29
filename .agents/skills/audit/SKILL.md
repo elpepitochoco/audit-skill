@@ -53,4 +53,4 @@ If `audits/` holds no earlier report, write "None: first audit" in **Baseline** 
 
 ## 6. Deliver
 
-Write the report in English, section titles included. Before saving, recount the Summary table from the finding headings, unless its counts row is `auto`, which `publish-report.cjs` fills. In chat, use the user's language and give a short summary with the counts per priority and the link to the report file. When the user asks for SARIF, CI or code scanning output, also run `node <skill-dir>/scripts/report-sarif.cjs <published-report> <output.sarif>`.
+Write the report in English, section titles included. Before saving, recount the Summary table from the finding headings, unless its counts row is `auto`, which `publish-report.cjs` fills. In chat, use the user's language and give a short summary with the counts per priority, every sub-category not assessed and check not run or stopped early, and the link to the report file. A gap in coverage is never shown as a clean result. When the user asks for SARIF, CI or code scanning output, also run `node <skill-dir>/scripts/report-sarif.cjs <published-report> <output.sarif>`.
