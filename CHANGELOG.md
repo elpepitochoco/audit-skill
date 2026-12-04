@@ -8,6 +8,7 @@
 - Secrets: target code that rejects a literal proves it inert, without a provider check (case 84).
 - Findings: observations with one cause form one finding even when each needs its own edit (case 83).
 - Incremental audits: an unchanged file read in full counts as read in full, whether or not it was in the rotation.
+- Size budget: the incremental re-audit rules move from `tracking.md` to `references/incremental.md`, loaded only on a re-audit; the core instructions drop to about 28.9 kB of their 31 kB budget.
 - Repository: `.gitleaks.toml` allowlists the fake secrets planted in `acceptance/` and `tests/`.
 
 ## 2.11.0
