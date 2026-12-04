@@ -1,2 +1,0 @@
-=== 21:28:57 run: Do a deep security audit of src/.
-ok exit=0 new: 2026-11-29_21-29-27-security-src-deep.md 

@@ -4,7 +4,7 @@
 
 - `.agents/skills/audit/` is the skill, the only folder users install. `SKILL.md` is the entry point, `references/` holds the rules it loads, `scripts/` the optional Node.js helpers.
 - `tests/` checks the scripts and the example reports. `examples/` holds complete reports that pass the checker, and `examples/github-actions/` a CI workflow.
-- `acceptance/` is the benchmark: test cases with planted defects ([README](acceptance/README.md)), the fictional projects they audit, `run.sh` to run a case with an agent, a scorer, and the results so far ([RESULTS.md](acceptance/RESULTS.md)). The raw reports behind those results are in `acceptance/runs/`; `archive-format.test.js` checks that the checker still judges them as recorded in `archive-format-rejections.txt`.
+- `acceptance/` is the benchmark: test cases with planted defects ([README](acceptance/README.md)), the fictional projects they audit, `run.sh` to run a case with an agent, a scorer, and the results so far ([RESULTS.md](acceptance/RESULTS.md)). The raw reports behind those results, with `archive-format.test.js` that checks the checker still judges them as recorded, are on the `archive/full-history` branch in `acceptance/runs/`.
 
 ## Rules for changes
 
@@ -28,13 +28,13 @@ To try the skill on a project, install your working copy with `npx skills add <p
 
 ## Auditing this repository
 
-`acceptance/runs/` holds historical evidence, not commands to run in this checkout. Keep it committed for benchmark verification. For an audit of the current repository, leave those archives outside the scope and run:
+The raw benchmark reports live on the `archive/full-history` branch, not in this checkout. Audit the current repository with:
 
 ```sh
-node .agents/skills/audit/scripts/scan.cjs --exclude=acceptance/runs .
+node .agents/skills/audit/scripts/scan.cjs .
 ```
 
-For documentation only, add `--checks=docs`. Record the exclusion in the report's Scope and Coverage and limitations. To audit the archives themselves, omit the exclusion; their commands and links refer to the projects and working directories audited at the time. These archives are outside the installed skill folder and do not affect users' installations.
+For documentation only, add `--checks=docs`. The fixtures in `acceptance/` contain fake secrets on purpose; `.gitleaks.toml` keeps gitleaks from reporting them, and the pre-scan still lists them as leads.
 
 ## Release
 

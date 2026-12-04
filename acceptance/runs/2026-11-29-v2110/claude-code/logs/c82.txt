@@ -1,2 +1,0 @@
-=== 21:20:41 run: Audit publications.md only against R1 and R2 in policy.md. Distinguish exceptions, applicability and incomplete evidence; produce a requirements traceability table.
-ok exit=0 new: 2026-11-29_21-21-05-publications-r1-r2.md 

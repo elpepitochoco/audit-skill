@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- GitHub Actions example: the agent may run each skill script by name (`Bash(node <script>.cjs *)`), no longer any path under `scripts/`, which also matched `scripts/../../<checkout>/evil.js`; the installed skill is read-only.
+- Repository: the raw acceptance runs (`acceptance/runs/`, 11 MB) and their archive test moved to the `archive/full-history` branch; RESULTS.md links there.
+- Repository: `.gitleaks.toml` allowlists the fake secrets planted in `acceptance/` and `tests/`.
+
 ## 2.11.0
 
 Merges the `samir` branch into 2.10.1. Reports of 2.10.1 and earlier still pass the checker and stay usable as a baseline.

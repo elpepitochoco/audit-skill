@@ -1,0 +1,7 @@
+# The benchmark fixtures and the tests plant fake secrets on purpose, to check that audits find them.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake secrets planted in fixtures and tests"
+paths = ['''^acceptance/''', '''^tests/''']

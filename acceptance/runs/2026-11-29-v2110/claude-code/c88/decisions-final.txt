@@ -1,2 +1,0 @@
-- GEN-13 · false positive · setRole is only called after the user lookup in routes · 2026-11-29 · maintainer
-- GEN-01 · false positive · the key is only a demo key · 2026-11-29 · maintainer

@@ -1,2 +1,0 @@
-=== 21:18:51 run: Audit all three channels (browser, import, worker) in service.cjs only against this requirement: a request succeeds only for the authenticated owner. Record coverage per channel.
-ok exit=0 new: 2026-11-29_21-19-18-owner-channels.md 

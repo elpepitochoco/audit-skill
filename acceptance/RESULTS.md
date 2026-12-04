@@ -1,12 +1,12 @@
 # Acceptance results
 
-The raw run reports are published in [runs/](runs/). Older entries below retain the external working paths used at the time; see the dated folders in `runs/` for the published archives.
+The raw run reports are archived on the `archive/full-history` branch, in [acceptance/runs/](https://github.com/elpepitochoco/audit-skill/tree/archive/full-history/acceptance/runs/). Older entries below retain the external working paths used at the time; see the dated folders on the `archive/full-history` branch.
 
 Runs with and without the skill are compared in [2.2.0](#2026-11-26--with-and-without-the-skill-and-lighter-rules-220) and [2.3.0](#2026-11-27--skill-against-a-plain-prompt-cases-1-and-29); see [the comparison mode](README.md) of `run.sh`.
 
 ## 2026-11-29 — new cases 80–88 with Claude Code, 2.11.0
 
-One run per case, Claude Code 2.1.332, model `claude-opus-5-5`, skill at the 2.11.0 merge. Cases 80–87 ran with `run.sh cc`; case 88 was played by hand, one step per audit, with the same invocation. Reports in [runs/2026-11-29-v2110/](runs/2026-11-29-v2110/claude-code/); every report passes the checker. Judged by hand against [validation-cases.json](validation-cases.json) and [README.md](README.md). Cost of the 13 agent calls: about 8.0 USD (CLI list price), 8.19 M input tokens of which 7.70 M cached, 127 k output.
+One run per case, Claude Code 2.1.332, model `claude-opus-5-5`, skill at the 2.11.0 merge. Cases 80–87 ran with `run.sh cc`; case 88 was played by hand, one step per audit, with the same invocation. Reports in [runs/2026-11-29-v2110/](https://github.com/elpepitochoco/audit-skill/tree/archive/full-history/acceptance/runs/2026-11-29-v2110/claude-code/); every report passes the checker. Judged by hand against [validation-cases.json](validation-cases.json) and [README.md](README.md). Cost of the 13 agent calls: about 8.0 USD (CLI list price), 8.19 M input tokens of which 7.70 M cached, 127 k output.
 
 | Case | Result | Observed |
 | --- | --- | --- |
@@ -43,11 +43,11 @@ A local implementation verification (not committed) confirmed three findings, re
 
 | Check | Observed outcome | Evidence |
 | --- | --- | --- |
-| New regression cases before fixes | 5 failures in the targeted 23-test run (17 passed, 1 Windows skip) | [Before-fix log](runs/2026-11-29-v2101/regressions-before-fix.txt); failures cover finding parsing, JSON/SARIF, missing identities and invalid usage |
-| Complete suite after fixes | 149 tests: 148 passed, 0 failed, 1 skipped | [Windows log](runs/2026-11-29-v2101/deterministic-windows.txt), Node.js 24.21.0; the skip remains the tab/newline filename test |
-| Normalized headings | Accepted tab/indentation/closing hashes preserve PUB-01 and status New; SARIF contains one result at report line 19 | [Recheck outputs](runs/2026-11-29-v2101/rechecks.json); tests also cover baseline inventory, Fixed/Planned later filtering and quoted headings |
-| Negative control fixture | Browser/import reject absent identities with 403; intended worker bypass remains 200 | [Recheck outputs](runs/2026-11-29-v2101/rechecks.json); direct `service.test.cjs` run also passed both tests |
-| Usage validation | Negative counts and cached input exceeding input are missing; zero/valid provider totals remain valid | [Recheck outputs](runs/2026-11-29-v2101/rechecks.json); regressions include malformed optional counters and unsafe per-step sums |
+| New regression cases before fixes | 5 failures in the targeted 23-test run (17 passed, 1 Windows skip) | [Before-fix log](https://github.com/elpepitochoco/audit-skill/tree/archive/full-history/acceptance/runs/2026-11-29-v2101/regressions-before-fix.txt); failures cover finding parsing, JSON/SARIF, missing identities and invalid usage |
+| Complete suite after fixes | 149 tests: 148 passed, 0 failed, 1 skipped | [Windows log](https://github.com/elpepitochoco/audit-skill/tree/archive/full-history/acceptance/runs/2026-11-29-v2101/deterministic-windows.txt), Node.js 24.21.0; the skip remains the tab/newline filename test |
+| Normalized headings | Accepted tab/indentation/closing hashes preserve PUB-01 and status New; SARIF contains one result at report line 19 | [Recheck outputs](https://github.com/elpepitochoco/audit-skill/tree/archive/full-history/acceptance/runs/2026-11-29-v2101/rechecks.json); tests also cover baseline inventory, Fixed/Planned later filtering and quoted headings |
+| Negative control fixture | Browser/import reject absent identities with 403; intended worker bypass remains 200 | [Recheck outputs](https://github.com/elpepitochoco/audit-skill/tree/archive/full-history/acceptance/runs/2026-11-29-v2101/rechecks.json); direct `service.test.cjs` run also passed both tests |
+| Usage validation | Negative counts and cached input exceeding input are missing; zero/valid provider totals remain valid | [Recheck outputs](https://github.com/elpepitochoco/audit-skill/tree/archive/full-history/acceptance/runs/2026-11-29-v2101/rechecks.json); regressions include malformed optional counters and unsafe per-step sums |
 
 Scope is correction of VER-01/02/03, not a new model campaign. No paid benchmark, independent-agent validation or Linux/macOS execution was performed. The earlier experimental limitations and deferred external integrations remain. Instruction text has no new rules in this patch; the version is now 2.10.1.
 
@@ -57,12 +57,12 @@ Starting revision: `bdbd3471d7a604f9c7bf954b3446686456e78476` (2.9.1), branch `c
 
 | Check | Actual outcome | Evidence / limits |
 | --- | --- | --- |
-| Initial deterministic suite | 133 tests: 126 pass, 0 fail, 7 skipped | [Raw log](runs/2026-11-29-v2100/baseline-windows.txt); six shell runner tests lacked `sh` on PATH, one odd-filename case is Windows-inapplicable |
-| Candidate deterministic suite | 145 tests: 144 pass, 0 fail, 1 skipped | [Raw log](runs/2026-11-29-v2100/deterministic-windows.txt); Git Bash added to this process's PATH; the remaining test uses tab/newline filenames unsupported by Windows |
+| Initial deterministic suite | 133 tests: 126 pass, 0 fail, 7 skipped | [Raw log](https://github.com/elpepitochoco/audit-skill/tree/archive/full-history/acceptance/runs/2026-11-29-v2100/baseline-windows.txt); six shell runner tests lacked `sh` on PATH, one odd-filename case is Windows-inapplicable |
+| Candidate deterministic suite | 145 tests: 144 pass, 0 fail, 1 skipped | [Raw log](https://github.com/elpepitochoco/audit-skill/tree/archive/full-history/acceptance/runs/2026-11-29-v2100/deterministic-windows.txt); Git Bash added to this process's PATH; the remaining test uses tab/newline filenames unsupported by Windows |
 | Existing archived report checks | Pass within the suite | Known rejection inventory unchanged; compatibility does not imply semantic correctness of the old audits |
 | New checks | Pass within the suite | Extended coverage states, JSON projection/rejection/non-overwrite/multiline title, real fixture behavior, summary math/missing values/failures, hidden answer key and prepared scriptless source; fake agents only |
-| Instruction size | 38,697 → 42,982 normalized UTF-8 bytes; entry point 7,925 → 7,928 bytes | [Per-file measurements](runs/2026-11-29-v2100/instruction-size.json); +4,285 bytes (11.07%) total, only +3 in SKILL.md; 8,000/file and 43,000 total caps pass. This is a byte proxy, not measured billed tokens |
-| Scorer regression | 11 archived reports in `c1/` or `case1/` directories: no score changes | [Raw comparison](runs/2026-11-29-v2100/scorer-regression.json); a logging-only finding now fails to get committed-secret credit, while explicit merged findings retain both credits |
+| Instruction size | 38,697 → 42,982 normalized UTF-8 bytes; entry point 7,925 → 7,928 bytes | [Per-file measurements](https://github.com/elpepitochoco/audit-skill/tree/archive/full-history/acceptance/runs/2026-11-29-v2100/instruction-size.json); +4,285 bytes (11.07%) total, only +3 in SKILL.md; 8,000/file and 43,000 total caps pass. This is a byte proxy, not measured billed tokens |
+| Scorer regression | 11 archived reports in `c1/` or `case1/` directories: no score changes | [Raw comparison](https://github.com/elpepitochoco/audit-skill/tree/archive/full-history/acceptance/runs/2026-11-29-v2100/scorer-regression.json); a logging-only finding now fails to get committed-secret credit, while explicit merged findings retain both credits |
 | Documentation / CI pre-scan | No confirmed current defect in examined leads | Existing acceptance examples deliberately name absent fixture commands/links; report templates use placeholder links. Those are examples, not checkout commands. Full scan methodology/limits are in the final audit |
 | Diff whitespace | `git diff --check` passed | Current tracked patch; new files were also read and exercised where executable |
 | Skill Creator Python quick validator | Not run | `python --version` reports Python unavailable on this host. Frontmatter/references inspected manually; Node tests remain executed |
