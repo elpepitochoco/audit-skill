@@ -75,7 +75,7 @@ To audit pull requests in CI and see the findings in GitHub code scanning, start
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Benchmark results are in [acceptance/RESULTS.md](acceptance/RESULTS.md); [acceptance/public.md](acceptance/public.md) replays public repositories with published answers. The [competitive study](docs/competitive-analysis.md) records source/licensing checks and implementation decisions; the [evaluation protocol](acceptance/methodology.md) prepares negative cases, ablations and repeated-run metrics without claiming unmeasured gains.
+The skill is being refocused for version 3: [docs/VISION.md](docs/VISION.md) states what it is for and the restructuring plan. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Benchmark results are in [acceptance/RESULTS.md](acceptance/RESULTS.md); [acceptance/public.md](acceptance/public.md) replays public repositories with published answers. The [competitive study](docs/competitive-analysis.md) records source/licensing checks and implementation decisions; the [evaluation protocol](acceptance/methodology.md) prepares negative cases, ablations and repeated-run metrics without claiming unmeasured gains.
 
 ## License
 
