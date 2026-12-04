@@ -3,7 +3,7 @@
 ## Unreleased
 
 - GitHub Actions example: the agent may run each skill script by name (`Bash(node <script>.cjs *)`), no longer any path under `scripts/`, which also matched `scripts/../../<checkout>/evil.js`; the installed skill is read-only.
-- Repository: the raw acceptance runs (`acceptance/runs/`, 11 MB) and their archive test moved to the `archive/full-history` branch; RESULTS.md links there.
+- Repository: the raw acceptance runs (`acceptance/runs/`, 11 MB) and their archive test moved to the `archive/runs` branch; RESULTS.md links there.
 - External scanners: `tools.md` lists each tool's network use, what it sends about the project and the caches it writes; a tool that sends the dependency list runs only when network access and that disclosure are allowed, the target's own scanner configuration is read first, and `npm audit` on an untrusted target is pinned to the public registry.
 - Secrets: target code that rejects a literal proves it inert, without a provider check (case 84).
 - Findings: observations with one cause form one finding even when each needs its own edit (case 83).

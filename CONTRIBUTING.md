@@ -4,7 +4,7 @@
 
 - `.agents/skills/audit/` is the skill, the only folder users install. `SKILL.md` is the entry point, `references/` holds the rules it loads, `scripts/` the optional Node.js helpers.
 - `tests/` checks the scripts and the example reports. `examples/` holds complete reports that pass the checker, and `examples/github-actions/` a CI workflow.
-- `acceptance/` is the benchmark: test cases with planted defects ([README](acceptance/README.md)), the fictional projects they audit, `run.sh` to run a case with an agent, a scorer, and the results so far ([RESULTS.md](acceptance/RESULTS.md)). The raw reports behind those results, with `archive-format.test.js` that checks the checker still judges them as recorded, are on the `archive/full-history` branch in `acceptance/runs/`.
+- `acceptance/` is the benchmark: test cases with planted defects ([README](acceptance/README.md)), the fictional projects they audit, `run.sh` to run a case with an agent, a scorer, and the results so far ([RESULTS.md](acceptance/RESULTS.md)). The raw reports behind those results, with `archive-format.test.js` that checks the checker still judges them as recorded, are on the `archive/runs` branch in `acceptance/runs/`.
 
 ## Rules for changes
 
@@ -28,7 +28,7 @@ To try the skill on a project, install your working copy with `npx skills add <p
 
 ## Auditing this repository
 
-The raw benchmark reports live on the `archive/full-history` branch, not in this checkout. Audit the current repository with:
+The raw benchmark reports live on the `archive/runs` branch, not in this checkout. Audit the current repository with:
 
 ```sh
 node .agents/skills/audit/scripts/scan.cjs .
