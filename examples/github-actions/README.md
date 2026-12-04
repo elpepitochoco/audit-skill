@@ -23,4 +23,6 @@ Everything in a pull request reaches the agent: code, comments, commit messages,
 
 The allowed `git` commands are matched by prefix, so the forms with leading options that the skill prefers (`git --no-optional-locks status`, `git --no-pager … diff`) are refused and the agent falls back to plain `git diff` and `git log`; the skill's scripts run their own `git` calls. Do not widen this to `Bash(git:*)`: `git -c alias.x='!cmd'` runs any command, with the API key in its environment.
 
+The skill's scripts are allowed one by one, never as `Bash(node <skill-dir>/scripts/*)`: that prefix also matches `node <skill-dir>/scripts/../../<checkout>/evil.js`, which would run a pull-request file with the API key. Each rule is `Bash(node <script>.cjs *)`: the space before `*` requires a word boundary after the script name, so `scan.cjs/../…` does not match (Node would normalise that path and run the target). The skill directory is made read-only so the agent cannot add a script whose name extends an allowed one.
+
 What remains possible: an injection can still make the report wrong, for example by hiding a finding. Treat the results as a review aid, not as a merge gate.

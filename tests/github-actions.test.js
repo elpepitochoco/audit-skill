@@ -53,6 +53,8 @@ test('a successful agent must create the requested fresh report, with project co
   assert.match(args, /--setting-sources\n\n/);
   assert.match(args, /--settings\n\{"disableAllHooks":true\}/);
   assert.match(args, /--strict-mcp-config\n--mcp-config\n\{"mcpServers":\{\}\}/);
+  assert.match(args, /Bash\(node [^)]*\/scripts\/scan\.cjs \*\)/);
+  assert.doesNotMatch(args, /scripts\/\*\)/, 'a directory prefix rule also matches scripts/../ paths');
   const report = readFileSync(env.GITHUB_ENV, 'utf8').trim().slice('REPORT='.length);
   assert.notEqual(report, 'audits/old.md');
   assert.equal(readFileSync(join(root, report), 'utf8'), 'report');
