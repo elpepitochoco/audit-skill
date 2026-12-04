@@ -64,7 +64,7 @@ The core grid, generic examples only. Each sub-theme is walked explicitly.
 - SARIF and JSON exports, the GitHub Actions example, atomic publication with hard links, incremental re-audits, Dismissed decisions, the deep mode with threat model and attack chains.
 - The synthetic benchmark (`acceptance/`, 88 cases) and the competitive study.
 
-They move to an archive branch, not deleted. Extensions (per language or project type) may come back later as optional add-ons once the core meets its success criterion; how they plug in is decided then.
+They are removed from the `v3` branch, not deleted: they stay on `main`, and on `archive/v2` if version 3 replaces it. Extensions (per language or project type) may come back later as optional add-ons once the core meets its success criterion; how they plug in is decided then.
 
 ## Success criterion
 
@@ -79,9 +79,13 @@ Protocol, before each release:
 
 ## Restructuring plan
 
-1. **Freeze version 2.** Tag the current `main` as `v2.11.0` if it is not yet, and push it to an `archive/v2` branch with the benchmark and the study.
+Version 3 is built on a `v3` branch. `main` keeps version 2 untouched, so users and the author can go on using it, until version 3 has shown it is better.
+
+1. **Work on `v3`.** Every change below goes to the `v3` branch through pull requests; nothing lands on `main` meanwhile, except fixes to version 2.
 2. **Rewrite the core as 3.0.0.** A short `SKILL.md` built on the four contributions above; `references/criteria.md` reduced to the three themes and the priority scale; `references/report.md` with the gap / choice to revisit / outside the references classification; scope and Git-scope rules kept, shortened.
-3. **Keep the useful scripts.** `scan.cjs` limited to generic checks (secrets and history, documented commands and links, dependency pinning), `report-skeleton.cjs`, and a reduced `check-report.cjs` for the new format. Remove the others from `main`.
-4. **Replace `acceptance/`** with the protocol above and a results file; keep the unit tests of the remaining scripts and a size test for `SKILL.md`.
-5. **Update the README, CONTRIBUTING and CHANGELOG.** Reports from version 2 are not a baseline for version 3.
-6. **Run the protocol** on the first real repositories, then release 3.0.0 if the criterion is met.
+3. **Keep the useful scripts.** `scan.cjs` limited to generic checks (secrets and history, documented commands and links, dependency pinning), `report-skeleton.cjs`, and a reduced `check-report.cjs` for the new format. Remove the others from `v3`.
+4. **Replace `acceptance/`** on `v3` with the protocol above and a results file; keep the unit tests of the remaining scripts and a size test for `SKILL.md`.
+5. **Run the protocol** with three contenders on the same commits: the plain prompt, version 2 from `main` and version 3 from `v3`. Install version 3 from a clone of the branch.
+6. **Decide.**
+   - If version 3 meets the success criterion and beats version 2: tag `main` as `v2.11.0`, keep it on an `archive/v2` branch, merge `v3` into `main`, update the README, CONTRIBUTING and CHANGELOG, and release 3.0.0. Reports from version 2 are not a baseline for version 3.
+   - If it does not: `main` stays on version 2. Keep what the comparison showed works, either as a small change to version 2 or as another attempt on `v3`, and drop the rest.
