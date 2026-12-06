@@ -1,8 +1,8 @@
 # Audit
 
-An agent skill that audits code, documents, data or processes. It compares an observed state with explicit criteria and produces verifiable findings, ranked by impact, with proposed fixes. Each run adds a Markdown report to `audits/` in the audited project. Keep that folder, committed or not, so the next run can compare with it.
+An agent skill that audits a repository, or a part of it, for **security, documentation and code quality**. It reads the project's own references first (specifications, architecture and decision records, README), walks every sub-theme across the scope, and writes a Markdown report in `audits/` with evidenced findings, ranked by priority, each classified as a **gap** against the references, a **choice to revisit**, or a finding **outside the references**. Its aim is more useful findings than a plain "audit this repository" prompt.
 
-> **Status: unstable.** The skill is under active development and changes often: its rules, report format details, scripts and benchmark cases may change between releases. Reports from earlier versions stay readable as a baseline, but pin a version (see [CHANGELOG.md](CHANGELOG.md)) if you depend on its exact behavior.
+> **Status: version 3 in development on the `v3` branch.** `main` keeps version 2 until version 3 beats it on real repositories. [docs/VISION.md](docs/VISION.md) says what version 3 is for and how it is evaluated.
 
 ## Install
 
@@ -49,33 +49,24 @@ For Claude Code, replace `.agents` with `.claude` in the destination. The skill 
 
 In Gemini CLI, project skills load only in a [trusted folder](https://geminicli.com/docs/cli/trusted-folders/).
 
-The scripts pre-scan the target for mechanical leads (secrets in the Git history and high-entropy strings, documented commands that do not exist, broken links, unpinned dependencies, accessibility patterns in HTML), limit a re-audit to what changed since the previous report, prepare the report draft, check its format, publish it without overwriting an earlier one, and export SARIF or general-purpose JSON. They need Node.js 18.14 or later; without Node.js the agent writes the report directly. When semgrep, osv-scanner, `npm audit`, `pip-audit`, trivy or gitleaks is installed, the audit also uses its results as leads.
+The scripts pre-scan the target for mechanical leads (where the project's references are, secrets in the tree and the Git history, documented commands and links that do not resolve, unpinned dependencies, CI and container configuration), create the report file and check its format. They need Node.js 18.14 or later; without Node.js the agent writes the report directly. When gitleaks, osv-scanner or semgrep is installed, the audit may also use its results as leads.
 
 Official documentation: [Codex](https://learn.chatgpt.com/docs/build-skills) · [Claude Code](https://code.claude.com/docs/en/skills) · [Claude web](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) · [Gemini CLI](https://geminicli.com/docs/cli/skills/) · [Gemini web](https://support.google.com/gemini/answer/17094296)
 
 ## Try it
 
-- Whole repository, built-in grid: `Use the audit skill on this repository.`
+- Whole repository: `Use the audit skill on this repository.`
+- One theme or folder: `Use the audit skill for security on src/.`
 - A change against its goal: `Use the audit skill on the last commit, against the goal in its message.`
 - Your own rules only: `Use the audit skill with only the criteria in docs/rules.md, on src/.`
-- A cheaper first pass: `Use the audit skill for a quick audit of this repository.` (Critical and High only)
-- In depth: `Use the audit skill for a deep security audit of src/.` (threat model and attack chains)
 
-Each run writes a report in `audits/` with findings ranked by priority, their evidence and a proposed fix. See [a complete example](examples/2026-11-26_10-00-00-publications.md), maintained for the current skill version. The report is in English; ask for another language and its prose follows, while its structure stays in English for the scripts.
+Each run adds a report in `audits/`. Keep that folder, committed or not: the next run compares with the latest report and marks earlier findings as still present or fixed. See [a complete example](examples/2026-12-06_10-00-00-general.md). The report is in English; ask for another language and its prose follows, while its structure stays in English for the checker.
 
-To mark a finding as a false positive, tell the agent its ID and why, or commit a line in `audits/decisions.md` (format in [decisions.md](.agents/skills/audit/references/decisions.md)). The finding stays listed as **Dismissed** and is no longer counted.
-
-The agent checks counter-evidence before confirming a finding. Coverage distinguishes checked, partial, unchecked, blocked and non-applicable criteria; a narrow audit can state these in prose. Independent review by another agent is optional and explicitly labeled. A private unfinished draft can resume after verifying its target and criteria; it is never a re-audit baseline.
-
-For automation, run `node .agents/skills/audit/scripts/report-json.cjs <published-report.md> <output.json>`. The [JSON schema](.agents/skills/audit/report.schema.json) describes structured metadata/findings and Markdown evidence/coverage. Markdown stays authoritative; the export includes its SHA-256 and never overwrites an existing file. Redact the report before exporting it.
-
-Automatic report publication requires hard links for an atomic operation that cannot replace a prior report. On unsupported storage, the helper fails and retains the draft; publish manually without overwriting or use a supported filesystem.
-
-To audit pull requests in CI and see the findings in GitHub code scanning, start from [the GitHub Actions example](examples/github-actions/README.md), and read its section on prompt injection first.
+During development, install version 3 from the branch: add `--branch v3` to the `git clone` command above.
 
 ## Contributing
 
-The skill is being refocused for version 3: [docs/VISION.md](docs/VISION.md) states what it is for and the restructuring plan. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Benchmark results are in [acceptance/RESULTS.md](acceptance/RESULTS.md); [acceptance/public.md](acceptance/public.md) replays public repositories with published answers. The [competitive study](docs/competitive-analysis.md) records source/licensing checks and implementation decisions; the [evaluation protocol](acceptance/methodology.md) prepares negative cases, ablations and repeated-run metrics without claiming unmeasured gains.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md) and [the evaluation protocol](evaluation/README.md).
 
 ## License
 
