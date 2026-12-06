@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const test = require('node:test');
@@ -13,70 +13,59 @@ const git = (cwd, ...args) => {
   const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
 };
+const { skeleton, create } = require(join(scripts, 'report-skeleton.cjs'));
+
+function temp(t, name) {
+  const root = mkdtempSync(join(tmpdir(), name));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  return root;
+}
 
 function repo(t) {
-  const root = mkdtempSync(join(tmpdir(), 'audit-skeleton-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = temp(t, 'audit-skeleton-');
   writeFileSync(join(root, 'README.md'), 'Run npm start.\n');
   git(root, 'init', '-q', '-b', 'main');
   git(root, 'add', '.');
   git(root, 'commit', '-qm', 'Initial');
   writeFileSync(join(root, 'notes.txt'), 'draft\n');
-  mkdirSync(join(root, 'audits'));
-  writeFileSync(join(root, 'audits', 'scratch.md'), 'not a report name\n');
   return root;
 }
 
-function draftOf(result) {
+function reportOf(result) {
   assert.equal(result.status, 0, result.stderr);
-  const [, draft] = /^Draft: (.+)$/m.exec(result.stdout);
-  const [, destination] = /^Publish to: (.+)$/m.exec(result.stdout);
-  return { draft, destination };
+  const [, file] = /^Report: (.+)$/m.exec(result.stdout);
+  return { file, text: readFileSync(file, 'utf8') };
 }
 
-test('fills the mechanical header fields and refuses to publish an unfilled draft', (t) => {
+test('creates the report in audits/ with the mechanical fields filled, and the checker flags what is left', (t) => {
   const root = repo(t);
-  const { draft, destination } = draftOf(node('report-skeleton.cjs', root, 'general'));
-  t.after(() => rmSync(draft, { force: true }));
-  const text = readFileSync(draft, 'utf8');
-  assert.match(destination, /audits[\\/]\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-general\.md$/);
+  const { file, text } = reportOf(node('report-skeleton.cjs', root, 'general'));
+  assert.match(file, /audits[\\/]\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-general\.md$/);
   assert.match(text, /^- \*\*Date\*\* \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{2}:\d{2}$/m);
   assert.match(text, /^- \*\*Branch \/ commit\*\* main, commit `[0-9a-f]+`$/m);
-  assert.match(text, /`\?\? notes\.txt`/);
-  assert.doesNotMatch(text, /scratch\.md/);
-  assert.match(text, /^- \*\*Baseline\*\* None: first audit$/m);
-  assert.match(text, /Skill version \d+\.\d+\.\d+\./);
-
-  const refused = node('publish-report.cjs', '--check', draft, destination);
-  assert.equal(refused.status, 1);
-  assert.match(refused.stderr, /unfilled skeleton placeholder/);
+  assert.match(text, /^- \*\*Local changes\*\* \n  - `\?\? notes\.txt`$/m);
+  assert.match(text, /^- \*\*Previous report\*\* None: first audit$/m);
+  assert.match(text, /Skill version 3\./);
+  const check = node('check-report.cjs', file);
+  assert.equal(check.status, 1);
+  assert.match(check.stdout, /a <fill: …> placeholder is left/);
+  assert.doesNotMatch(check.stdout, /header field|section "## /, 'the skeleton has every field and section');
 });
 
-test('a filled draft publishes with the Summary counts computed from the findings', (t) => {
+test('never overwrites a report and refuses an audits path that is not a real directory', (t) => {
   const root = repo(t);
-  const { draft, destination } = draftOf(node('report-skeleton.cjs', root, 'general'));
-  t.after(() => rmSync(draft, { force: true }));
-  const finding = `### GEN-01 · Medium · Documentation / Consistency with the code · Confirmed · New
+  const report = skeleton(root, 'general', new Date(2026, 11, 6, 10, 0, 0));
+  const first = create(root, report);
+  const second = create(root, report);
+  assert.notEqual(first, second);
+  assert.match(second, /-general-2\.md$/);
+  assert.equal(readdirSync(join(root, 'audits')).length, 2);
 
-**The README start command has no script**
-
-- **Expected** Documented commands work.
-- **Observed** [README.md:1](../README.md#L1) says \`npm start\`; there is no package.json.
-- **Impact** The documented start fails.`;
-  const filled = readFileSync(draft, 'utf8')
-    .replace(/<fill: findings[^>]*>/, finding)
-    .replace(/<fill: n>/g, '1')
-    .replace(/<fill: [^>]*>/g, 'Filled.')
-    .replace('**Criteria mode** Filled.', '**Criteria mode** built-in grid');
-  const quoted = '```text\n| auto | auto | auto | auto | auto |\n```\n';
-  writeFileSync(draft, `${filled}\nThe skeleton's counts row, quoted:\n\n${quoted}`);
-
-  const published = node('publish-report.cjs', '--check', draft, destination);
-  assert.equal(published.status, 0, published.stderr);
-  const report = readFileSync(published.stdout.trim(), 'utf8');
-  assert.match(report, /^\| 0 \| 0 \| 1 \| 0 \| 0 \|$/m);
-  assert.ok(report.includes(quoted), 'an auto row outside the Summary is left as written');
-  assert.equal(node('check-report.cjs', published.stdout.trim()).status, 0);
+  const other = temp(t, 'audit-skeleton-link-');
+  const elsewhere = temp(t, 'audit-skeleton-target-');
+  symlinkSync(elsewhere, join(other, 'audits'), 'dir');
+  assert.throws(() => create(other, report), /not a real directory/);
+  assert.equal(readdirSync(elsewhere).length, 0);
 });
 
 test('stops instead of recording "none" when git status fails', (t) => {
@@ -95,17 +84,27 @@ test('does not take a Git failure other than "not a git repository" for a folder
   assert.match(result.stderr, /git rev-parse failed/);
 });
 
-test('names a later run baseline as a placeholder and records detached or unborn heads', (t) => {
+test('asks for the previous report on a later run and records detached, unborn and outside-Git states', (t) => {
   const root = repo(t);
+  mkdirSync(join(root, 'audits'));
   writeFileSync(join(root, 'audits', '2026-11-20_10-00-00-general.md'), '');
   git(root, 'checkout', '-q', '--detach');
-  const later = readFileSync(draftOf(node('report-skeleton.cjs', root, 'general')).draft, 'utf8');
-  assert.match(later, /^- \*\*Baseline\*\* <fill: baseline report/m);
+  const later = reportOf(node('report-skeleton.cjs', root, 'general')).text;
+  assert.match(later, /^- \*\*Previous report\*\* <fill: the most recent earlier report/m);
   assert.match(later, /^- \*\*Branch \/ commit\*\* detached HEAD, commit/m);
 
-  const empty = mkdtempSync(join(tmpdir(), 'audit-skeleton-empty-'));
-  t.after(() => rmSync(empty, { recursive: true, force: true }));
+  const empty = temp(t, 'audit-skeleton-empty-');
   git(empty, 'init', '-q', '-b', 'main');
-  assert.match(readFileSync(draftOf(node('report-skeleton.cjs', empty, 'general')).draft, 'utf8'), /main, no commit yet/);
-  assert.match(readFileSync(draftOf(node('report-skeleton.cjs', join(empty, '..'), 'general')).draft, 'utf8'), /outside Git/);
+  assert.match(reportOf(node('report-skeleton.cjs', empty, 'general')).text, /main, no commit yet/);
+
+  const outside = temp(t, 'audit-skeleton-outside-');
+  const env = { ...process.env, GIT_CEILING_DIRECTORIES: tmpdir() };
+  const result = spawnSync(process.execPath, [join(scripts, 'report-skeleton.cjs'), outside, 'general'], { encoding: 'utf8', env });
+  assert.match(reportOf(result).text, /outside Git/);
+});
+
+test('refuses a scope slug that is not kebab-case', (t) => {
+  const result = node('report-skeleton.cjs', repo(t), 'Billing Security');
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /kebab-case/);
 });

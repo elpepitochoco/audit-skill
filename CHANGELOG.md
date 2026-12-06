@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.0.0 (in development on the `v3` branch)
+
+A refocus, described in [docs/VISION.md](docs/VISION.md). Not merged into `main` until it beats version 2 on real repositories ([evaluation](evaluation/README.md)). Reports of version 2 do not pass the new checker and are not a baseline for version 3.
+
+- Scope: three themes, Security, Documentation and Code quality, each walked sub-theme by sub-theme across the scope. Accessibility, data quality, processes, performance and operability leave the grid; framework-specific rules are gone.
+- Project references read first: specifications, architecture and decision records, README. Each finding is a **Gap**, a **Choice to revisit** (conforming to a reference but risky, listed in its own section) or **Outside the references**. Counter-evidence changes the kind, certainty or priority, and removes a candidate only when it shows it is false.
+- Report: new header (Project references, Checks, Previous report), a Summary table by kind and priority, `SEC-`, `DOC-` and `QUA-` IDs, Reference / Observed / Impact / Correction bullets and To settle for a To verify finding. Re-audits compare with the latest report: Still present, Fixed or Not rechecked.
+- Scripts: `report-skeleton.cjs` creates the report directly in `audits/`, never overwriting; `check-report.cjs` is rewritten for the new format and refuses unmasked secrets; `scan.cjs` adds where the project references may be and drops the HTML, test-name and vendored-code checks. `publish-report`, `baseline-delta`, `list-baseline-candidates`, `report-json`, `report-sarif` and the JSON schema are removed.
+- References: `criteria.md`, `report.md`, `special-cases.md` rewritten, `git-scope.md` kept; `decisions`, `depth`, `false-positives`, `incremental`, `requirements`, `tools`, `tracking` and `validation` removed. Instructions every audit loads drop from about 31 kB to about 16 kB.
+- Repository: the synthetic benchmark (`acceptance/`), the GitHub Actions example and the competitive study are removed from this branch; they remain on `main`. `evaluation/` holds the protocol against a plain prompt on real repositories.
+
 ## Unreleased
 
 - GitHub Actions example: the agent may run each skill script by name (`Bash(node <script>.cjs *)`), no longer any path under `scripts/`, which also matched `scripts/../../<checkout>/evil.js`; the installed skill is read-only.

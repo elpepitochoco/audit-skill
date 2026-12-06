@@ -8,7 +8,7 @@ Version 2 grew from 2.0 to 2.11 in about ten days. Each failing benchmark case a
 
 - **It audits more than was asked.** Accessibility is a default axis, and the grid also covers data quality, processes, performance and operability. Some rules are framework-specific (`dangerouslySetInnerHTML`, `v-html`, the `safe` filter), against the rule that the skill stays generic.
 - **It filters more than it finds.** Most additions reduce output: counter-evidence before confirming, false-positive rules, calibrations that close a lead, one-cause grouping, Dismissed decisions, a quick mode limited to Critical and High.
-- **It costs more than a plain prompt for the same result.** In [RESULTS.md](../acceptance/RESULTS.md) (2.3.0, case 1), Claude Code without the skill found 11 of 11 planted defects, like the skill, at about half the cost ($0.30 against $0.46).
+- **It costs more than a plain prompt for the same result.** In [RESULTS.md](https://github.com/elpepitochoco/audit-skill/blob/main/acceptance/RESULTS.md) (2.3.0, case 1), Claude Code without the skill found 11 of 11 planted defects, like the skill, at about half the cost ($0.30 against $0.46).
 - **The tooling outweighs the skill.** `acceptance/` and `tests/` hold about 400 kB against about 150 kB for the skill and its scripts, with 88 synthetic cases mostly run once.
 
 A comparison on a real private project (a Django application with a CDC, a DAT and specs), same scope, agents without context, on 2026-12-04:
