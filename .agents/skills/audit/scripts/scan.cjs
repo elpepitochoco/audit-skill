@@ -2,7 +2,7 @@
 
 // Read-only pre-scan: prints leads for checks the references already require
 // (secrets in the tree and the Git history, documented commands and links, pinned
-// dependencies, CI and container configuration) and the file count for Coverage.
+// dependencies, CI and container configuration), a map of the scope and the file count for Coverage.
 // Usage: node scan.cjs [--checks=<list>] [--exclude=<path-prefix>] [--no-entropy] <target-root> [<path-prefix>...]
 // Per-file problems go under Not scanned.
 
@@ -315,6 +315,57 @@ function referenceLeads(files) {
   return [...roots, ...folders];
 }
 
+const MAX_AREA_FILES = 40; // a larger folder is split into its subfolders
+const MAX_MAP_FILES = 15;
+const TEST_FILE = /(?:^|\/)(?:tests?|__tests__)\/|[._-](?:test|spec)\.[^/]+$|(?:^|\/)test_[^/]+$/i;
+// ponytail: English words in the path only; read the content if names prove too poor a signal.
+const SENSITIVE = new Set(('auth authn authz authentication authorization login logout signup oauth sso session sessions cookie password passwords '
+  + 'credential credentials token tokens secret secrets crypto encryption permission permissions role roles rbac acl policy policies access admin '
+  + 'payment payments billing invoice checkout upload uploads import export webhook webhooks delete purge restore backup migration migrations deploy '
+  + 'worker workers job jobs queue scheduler guard proxy').split(' '));
+
+function sensitiveWords(file) {
+  const words = file.replace(/\.[^./]+$/, '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/);
+  return [...new Set(words.filter((w) => SENSITIVE.has(w)))];
+}
+
+// Areas of comparable size, so the agent can split the work without exploring first.
+function areas(files, dir = '') {
+  const direct = [];
+  const folders = new Map();
+  for (const f of files) {
+    const rest = f.slice(dir.length);
+    const slash = rest.indexOf('/');
+    if (slash < 0) { direct.push(f); continue; }
+    const sub = dir + rest.slice(0, slash + 1);
+    if (!folders.has(sub)) folders.set(sub, []);
+    folders.get(sub).push(f);
+  }
+  const out = direct.length ? [{ name: folders.size || !dir ? `${dir || './'} (direct files)` : dir, files: direct }] : [];
+  for (const [sub, inside] of folders) {
+    if (inside.length > MAX_AREA_FILES) out.push(...areas(inside, sub));
+    else out.push({ name: sub, files: inside });
+  }
+  return out;
+}
+
+// `lines` holds the line count of each text file read; lock files and vendored code are left out.
+function scopeMap(lines) {
+  const files = [...lines.keys()].filter((f) => !ENTROPY_SKIP.test(f) && !VENDOR.test(f));
+  const count = (list) => list.reduce((sum, f) => sum + lines.get(f), 0);
+  const byLines = (a, b) => lines.get(b) - lines.get(a);
+  const source = files.filter((f) => !DOC.test(f) && !TEST_FILE.test(f));
+  return {
+    areas: areas(files).map((a) => ({ ...a, lines: count(a.files), tests: a.files.filter((f) => TEST_FILE.test(f)).length }))
+      .sort((a, b) => b.lines - a.lines)
+      .map((a) => `${a.name}: ${a.files.length} files, ${a.lines} lines${a.tests ? `, ${a.tests} test files` : ''}`),
+    largest: [...source].sort(byLines).slice(0, MAX_MAP_FILES).map((f) => `${f}: ${lines.get(f)} lines`),
+    sensitive: source.map((f) => ({ f, words: sensitiveWords(f) })).filter((x) => x.words.length)
+      .sort((a, b) => b.words.length - a.words.length || byLines(a.f, b.f))
+      .map(({ f, words }) => `${f}: ${words.join(', ')}`),
+  };
+}
+
 function matchesPrefix(file, prefixes) {
   return prefixes.some((p) => file === p || file.startsWith(p.replace(/\/?$/, '/')));
 }
@@ -327,6 +378,7 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
   const fileSet = new Set(all);
   const out = { secrets: [], history: [], commands: [], links: [], deps: [], ci: [], containers: [], envFiles: [], entropy: [], unread: [] };
   const current = new Set();
+  const lineCounts = new Map();
   for (const file of files) {
     const docs = enabled.has('docs') && /\.(?:md|markdown)$/i.test(file);
     const dependencies = enabled.has('dependencies') && (file.endsWith('package.json') || REQUIREMENTS.test(file));
@@ -338,6 +390,7 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
     try {
       const { text, skip } = readText(root, file);
       if (skip) { out.unread.push(`${file} (${skip})`); continue; }
+      lineCounts.set(file, text.split('\n').length - (text.endsWith('\n') || !text ? 1 : 0));
       if (enabled.has('secrets')) {
         const lines = text.split(/\r?\n/);
         const known = new Set();
@@ -367,7 +420,8 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
     else if (stoppedAt !== null) historyNote = `stopped after ${Math.round(maxHistoryBytes / 1048576)} MB of patches, at commit ${stoppedAt || 'the first'}; older history not checked`;
     else if (total > MAX_HISTORY_COMMITS) historyNote = `newest ${MAX_HISTORY_COMMITS} of ${total} commits checked; older history not checked`;
   }
-  return { inGit, files, out, historyNote, entropy };
+  // Selected checks read only some files, so a map would be partial.
+  return { inGit, files, out, historyNote, entropy, map: checks ? null : scopeMap(lineCounts) };
 }
 
 function section(title, lines, empty = 'none') {
@@ -385,7 +439,7 @@ function section(title, lines, empty = 'none') {
   return `## ${title}\n${shown.length ? shown.join('\n') : empty}\n`;
 }
 
-function format(root, prefixes, { inGit, files, out, historyNote, entropy = true }, checks, exclude) {
+function format(root, prefixes, { inGit, files, out, historyNote, entropy = true, map }, checks, exclude) {
   const enabled = new Set(checks ?? CHECKS);
   const byExt = {};
   for (const f of files) {
@@ -399,6 +453,10 @@ function format(root, prefixes, { inGit, files, out, historyNote, entropy = true
     ...(exclude.length ? [`Excluded path prefixes (tree and history): ${exclude.join(', ')}.`] : []),
     'Leads only: confirm each one in the source before reporting it.\n',
     `## Files\n- ${files.length} in scope${inGit ? ' (Git: tracked and untracked, ignored files excluded)' : ' (outside Git: directory walk)'}: ${exts || 'none'}\n`,
+    map && section('Areas by reading size', map.areas),
+    map && section('Largest source files', map.largest),
+    map && section('Files that may be sensitive, by name', map.sensitive.slice(0, MAX_MAP_FILES * 2)) +
+      (map.sensitive.length > MAX_MAP_FILES * 2 ? `Note: ${map.sensitive.length - MAX_MAP_FILES * 2} more not shown.\n` : ''),
     section('Where the project references may be', referenceLeads(files), 'no documentation found'),
     // Says what an empty section does not prove, so it is not read as a clean bill.
     enabled.has('secrets') && `Secret checks match ${SECRET_PATTERNS.length} known formats (${SECRET_PATTERNS.map(([t]) => t).join(', ')})${entropy

@@ -49,7 +49,7 @@ For Claude Code, replace `.agents` with `.claude` in the destination. The skill 
 
 In Gemini CLI, project skills load only in a [trusted folder](https://geminicli.com/docs/cli/trusted-folders/).
 
-The scripts pre-scan the target for mechanical leads (where the project's references are, secrets in the tree and the Git history, documented commands and links that do not resolve, unpinned dependencies, CI and container configuration), create the report file and check its format. They need Node.js 18.14 or later; without Node.js the agent writes the report directly. When gitleaks, osv-scanner or semgrep is installed, the audit may also use its results as leads.
+The scripts pre-scan the target for mechanical leads (a map of its areas and largest files, where the project's references are, secrets in the tree and the Git history, documented commands and links that do not resolve, unpinned dependencies, CI and container configuration), create the report file and check its format. They need Node.js 18.14 or later; without Node.js the agent writes the report directly. When gitleaks, osv-scanner or semgrep is installed, the audit may also use its results as leads.
 
 Official documentation: [Codex](https://learn.chatgpt.com/docs/build-skills) · [Claude Code](https://code.claude.com/docs/en/skills) · [Claude web](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) · [Gemini CLI](https://geminicli.com/docs/cli/skills/) · [Gemini web](https://support.google.com/gemini/answer/17094296)
 

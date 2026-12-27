@@ -38,18 +38,18 @@ Skim long documents for these; read in full the parts the scope touches. When th
 
 ## 4. Collect mechanical leads
 
-With Node.js 18.14+, run `node <skill-dir>/scripts/scan.cjs [--exclude=<path-prefix>]... <target-root> [<path-prefix>...]`. It prints the files in scope, where the references may be, secrets in the tree and the Git history, documented commands and links that do not resolve, unpinned dependencies, and CI and container configuration leads. Each line is a lead: confirm it in the source before reporting it.
+With Node.js 18.14+, run `node <skill-dir>/scripts/scan.cjs [--exclude=<path-prefix>]... <target-root> [<path-prefix>...]`. It prints a map of the scope (areas by size, largest files, files that may be sensitive by name), where the references may be, secrets in the tree and the Git history, documented commands and links that do not resolve, unpinned dependencies, and CI and container configuration leads. Each line is a lead: confirm it in the source before reporting it.
 
 If gitleaks, osv-scanner or semgrep is installed, you may run it in a read-only form and treat its output as leads. Never send the project's content over the network without the user's consent.
 
 ## 5. Examine area by area
 
-This is where findings come from. Split the scope into areas (modules, services, documents, configuration) and take them one at a time, the riskiest first: entry points, authentication, data writes, deployment.
+This is where findings come from. Split the scope into areas (modules, services, documents, configuration), from the map when there is one, and take them one at a time, the riskiest first: entry points, authentication, data writes, deployment. A name or a size is only a hint of risk.
 
-- Read an area once, looking for **every sub-theme** of [references/criteria.md](references/criteria.md) in scope at the same time, and note its candidates before moving on. Follow callers, consumers and tests into other areas when a candidate needs it.
+- Read an area once, looking for **every sub-theme** of [references/criteria.md](references/criteria.md) in scope at the same time, and note each candidate in one line (location, what happens, consequence) before moving on. Do not rate, prove or word it yet. Follow callers, consumers and tests into other areas when a candidate needs it.
 - After the last area, make one pass for what no single area shows: rules duplicated or applied differently between areas, boundaries crossed, and sub-themes not examined yet.
 - Compare each requirement noted in step 3 with what the code and documentation actually do. Documented commands, paths, options and procedures are checked against the repository.
-- Keep every candidate. Several instances of one cause make one finding; different causes make different findings.
+- Several instances of one cause make one finding; different causes make different findings.
 - Before running any command of the target (tests, linters, builds), read it and its configuration. Run it only if it writes nothing outside a temporary copy, needs no credentials and no network. Otherwise read instead, and say so in Coverage.
 
 When the scope holds more than about 40 files and your tool can start subagents, start them for this step as [references/subagents.md](references/subagents.md) says: asking for this audit asks for them. Otherwise examine the areas yourself.
@@ -58,13 +58,13 @@ When the scope is too large to read entirely, read the riskiest areas and the RE
 
 ## 6. Qualify each finding
 
-For each candidate, look once for counter-evidence: a check elsewhere, a test, a reference that explains it. Then set:
+When every area is examined, take the candidates in batches by file. For each, reread the cited lines rather than whole files, and look once for counter-evidence: a check elsewhere, a test, a reference that explains it. Then set:
 
 - **Kind**: **Gap** (the target does not do what a reference requires), **Choice to revisit** (it does what a reference decided, but the choice carries a risk worth reconsidering), or **Outside the references** (no reference covers it).
 - **Certainty**: **Confirmed** when the evidence shows it; **To verify** when part of the evidence is missing, with what would settle it.
 - **Priority**: from the scale in [references/criteria.md](references/criteria.md).
 
-Counter-evidence changes the kind, the certainty or the priority. It removes the candidate only when it shows the candidate is false. A deliberate choice is never a reason to drop a candidate: it makes it a **Choice to revisit**.
+Counter-evidence changes these three. It removes a candidate only by showing it is false; a deliberate choice makes it a **Choice to revisit**.
 
 ## 7. Write and check the report
 

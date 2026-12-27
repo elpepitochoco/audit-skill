@@ -29,7 +29,7 @@ On 2026-12-27 the owner let Claude rate the findings and run Codex tests, and wa
 5. **Run high mode once**, only if the owner wants more depth than low mode gives.
 6. If the criterion is met, open a pull request to `v3`, then follow step 6 of the plan in VISION.md.
 
-Ideas already accepted by the owner, each to be tested separately: a repository map and risk ranking in `scan.cjs`, separating the search for findings from their qualification, and following sensitive operations to the object they act on.
+The three ideas accepted by the owner are in the skill since 2026-12-27: a map of the scope in `scan.cjs`, finding separated from qualifying, and following sensitive operations to the object they act on. The owner agreed to test them together in one run. High mode waits: no quota for it.
 
 ## What not to repeat
 

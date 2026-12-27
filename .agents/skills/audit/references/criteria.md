@@ -8,7 +8,7 @@ Look for every sub-theme of each theme in scope, in each area. A sub-theme that 
 
 | Sub-theme | Look for |
 | --- | --- |
-| Authentication and access rights | Every sensitive operation checks who acts and what they may do, on every path that reaches it (pages, APIs, jobs, scripts, admin tools). Account creation, recovery and activation flows cannot be taken over. Sessions expire and are invalidated. |
+| Authentication and access rights | Every operation that changes, deletes, discloses or grants checks who acts and what they may do, on every path that reaches it (pages, APIs, jobs, scripts, admin tools). Follow each one to the stored object: the object reached is the one that was authorized, not just any identifier the caller sent. Account creation, recovery and activation flows cannot be taken over. Sessions expire and are invalidated. |
 | Input validation and injections | Every entry point (requests, files, messages, environment, imported data) is validated before use. Untrusted data reaching a query, a command, a template, a path, a deserializer or an outgoing request. Limits on size and rate. |
 | Secrets | Credentials, keys and tokens in the code, the configuration, the documentation, the tests and the Git history. How the deployed secrets are stored, passed and exposed (environment, logs, process listings). |
 | Dependencies and supply chain | Dependencies and tools pinned and up to date, abandoned or vulnerable ones, build and CI steps that run third-party code with write access, installation from mutable references. |

@@ -30,6 +30,6 @@ It sees nothing of this conversation. Give it:
 
 - Merge the candidates that share one cause, and keep one that a single subagent reported.
 - Make the pass between areas of step 5 yourself, from the candidates and targeted reads.
-- Qualify each candidate as step 6 says, reading the cited lines rather than whole files again. A subagent's word is a lead, not evidence.
+- Qualify each candidate as step 6 says. A subagent's word is a lead, not evidence.
 - If a subagent fails or returns no file counts, examine its group yourself or count its files as not read.
 - Add up the file counts for Coverage, and record the mode, the number of subagents and their model if you chose it in **Checks**.
