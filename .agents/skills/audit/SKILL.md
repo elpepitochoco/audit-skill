@@ -3,7 +3,7 @@ name: audit
 description: Audit a repository, or a part of it, for security, documentation and code quality, and write a Markdown report in audits/ with more evidenced findings than a quick review. Reads the project's own references first and classifies each finding as a gap, a choice to revisit, or outside the references. Use for requested audits of a whole repository, an axis, a folder, a commit or a diff, and for re-audits.
 license: MIT
 metadata:
-  version: "3.0.0-dev"
+  version: "3.0.0"
 ---
 
 # Audit

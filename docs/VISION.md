@@ -77,7 +77,20 @@ Protocol, before each release:
 3. The owner marks a sample of findings as useful, so-so or useless, and notes what is missing from both.
 4. Keep the reports outside the repository; record the figures in a short results file.
 
+## After 3.0.0
+
+Still to do: reduce the cost with Codex, run high mode once, test Gemini, and have the owner rate findings of the released version.
+
+What the evaluations taught, so that it is not tried again:
+
+- Give subagents what a reference says, not where it is: otherwise each one opens the same documents.
+- No separate documentation group: it reads the code a second time.
+- Do not judge a version by its number of findings: a run with 83 missed a serious defect that a run with 26 found.
+- Codex's final token count leaves the subagents out: add the session log of each one.
+
 ## Restructuring plan
+
+Done with 3.0.0, kept as the record of how it was built.
 
 Version 3 is built on a `v3` branch. `main` keeps version 2 untouched, so users and the author can go on using it, until version 3 has shown it is better.
 

@@ -2,7 +2,7 @@
 
 An agent skill that audits a repository, or a part of it, for **security, documentation and code quality**. It reads the project's own references first (specifications, architecture and decision records, README), examines the scope area by area against every sub-theme, and writes a Markdown report in `audits/` with evidenced findings, ranked by priority, each classified as a **gap** against the references, a **choice to revisit**, or a finding **outside the references**. Its aim is more useful findings than a plain "audit this repository" prompt.
 
-> **Status: version 3 in development on the `v3` branch.** `main` keeps version 2 until version 3 beats it on real repositories. [docs/VISION.md](docs/VISION.md) says what version 3 is for and how it is evaluated.
+Version 3 is a refocus: [docs/VISION.md](docs/VISION.md) says what it is for, and [the results](evaluation/results.md) compare it with a plain prompt. Version 2, with its other themes, exports and GitHub Actions example, stays on the [`archive/v2`](https://github.com/elpepitochoco/audit-skill/tree/archive/v2) branch.
 
 ## Install
 
@@ -56,14 +56,12 @@ Official documentation: [Codex](https://learn.chatgpt.com/docs/build-skills) · 
 ## Try it
 
 - Whole repository: `Use the audit skill on this repository.`
-- More depth on a large repository, at a higher cost: `Use the audit skill in high mode on this repository.` The default is low mode.
+- More depth on a large repository, at a higher cost: `Use the audit skill in high mode on this repository.` The default is low mode; high mode is not evaluated yet.
 - One theme or folder: `Use the audit skill for security on src/.`
 - A change against its goal: `Use the audit skill on the last commit, against the goal in its message.`
 - Your own rules only: `Use the audit skill with only the criteria in docs/rules.md, on src/.`
 
 Each run adds a report in `audits/`. Keep that folder, committed or not: the next run compares with the latest report and marks earlier findings as still present or fixed. See [a complete example](examples/2026-12-06_10-00-00-general.md). The report is in English; ask for another language and its prose follows, while its structure stays in English for the checker.
-
-During development, install version 3 from the branch: add `--branch v3` to the `git clone` command above.
 
 ## Contributing
 

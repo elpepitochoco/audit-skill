@@ -1,8 +1,8 @@
 # Changelog
 
-## 3.0.0 (in development on the `v3` branch)
+## 3.0.0
 
-A refocus, described in [docs/VISION.md](docs/VISION.md). Not merged into `main` until it beats version 2 on real repositories ([evaluation](evaluation/README.md)). Reports of version 2 do not pass the new checker and are not a baseline for version 3.
+A refocus, described in [docs/VISION.md](docs/VISION.md) and [compared with a plain prompt on real repositories](evaluation/results.md). Reports of version 2 do not pass the new checker and are not a baseline for version 3. Version 2 stays available on the `archive/v2` branch. High mode and Gemini are not evaluated yet.
 
 - Scope: three themes, Security, Documentation and Code quality, each sub-theme looked for area by area across the scope. Accessibility, data quality, processes, performance and operability leave the grid; framework-specific rules are gone.
 - Project references read first: specifications, architecture and decision records, README. Each finding is a **Gap**, a **Choice to revisit** (conforming to a reference but risky, listed in its own section) or **Outside the references**. Counter-evidence changes the kind, certainty or priority, and removes a candidate only when it shows it is false.
@@ -11,9 +11,9 @@ A refocus, described in [docs/VISION.md](docs/VISION.md). Not merged into `main`
 - Subagents: above about 40 files, and when the tool allows it, groups of areas are examined by 2 or 3 subagents (**low** mode, the default) or 4 or 5 (**high** mode, on request) that get the project references as a short note, share no file and return every candidate, on a cheaper model when the tool allows choosing one known to cost less; the lead agent merges and qualifies them (`references/subagents.md`).
 - Method: candidates are noted in one line while exploring, then qualified in batches by file. Each operation that changes, deletes, discloses or grants is followed to the stored object it acts on.
 - References: `criteria.md`, `report.md`, `special-cases.md` rewritten, `git-scope.md` kept; `decisions`, `depth`, `false-positives`, `incremental`, `requirements`, `tools`, `tracking` and `validation` removed. Instructions every audit loads drop from about 31 kB to about 16 kB.
-- Repository: the synthetic benchmark (`acceptance/`), the GitHub Actions example and the competitive study are removed from this branch; they remain on `main`. `evaluation/` holds the protocol against a plain prompt on real repositories.
+- Repository: the synthetic benchmark (`acceptance/`), the GitHub Actions example and the competitive study are removed; they remain on `archive/v2`. `evaluation/` holds the protocol against a plain prompt on real repositories.
 
-## Unreleased
+## After 2.11.0 (in the `v2.11.0` tag)
 
 - GitHub Actions example: the agent may run each skill script by name (`Bash(node <script>.cjs *)`), no longer any path under `scripts/`, which also matched `scripts/../../<checkout>/evil.js`; the installed skill is read-only.
 - Repository: the raw acceptance runs (`acceptance/runs/`, 11 MB) and their archive test moved to the `archive/runs` branch; RESULTS.md links there.
