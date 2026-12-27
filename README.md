@@ -56,6 +56,7 @@ Official documentation: [Codex](https://learn.chatgpt.com/docs/build-skills) · 
 ## Try it
 
 - Whole repository: `Use the audit skill on this repository.`
+- More depth on a large repository, at a higher cost: `Use the audit skill in high mode on this repository.` The default is low mode.
 - One theme or folder: `Use the audit skill for security on src/.`
 - A change against its goal: `Use the audit skill on the last commit, against the goal in its message.`
 - Your own rules only: `Use the audit skill with only the criteria in docs/rules.md, on src/.`
