@@ -64,7 +64,7 @@ The core grid, generic examples only. Each sub-theme is looked for in every area
 - SARIF and JSON exports, the GitHub Actions example, atomic publication with hard links, incremental re-audits, Dismissed decisions, the deep mode with threat model and attack chains.
 - The synthetic benchmark (`acceptance/`, 88 cases) and the competitive study.
 
-They are removed from the `v3` branch, not deleted: they stay on `main`, and on `archive/v2` if version 3 replaces it. Extensions (per language or project type) may come back later as optional add-ons once the core meets its success criterion; how they plug in is decided then.
+They are removed from version 3, not deleted: they stay on the `archive/v2` branch. Extensions (per language or project type) may come back later as optional add-ons once the core meets its success criterion; how they plug in is decided then.
 
 ## Success criterion
 
@@ -79,7 +79,7 @@ Protocol, before each release:
 
 ## After 3.0.0
 
-Still to do: reduce the cost with Codex, run high mode once, test Gemini, and have the owner rate findings of the released version.
+Still to do: compare the release with a plain prompt and version 2 on public repositories, reduce the cost with Codex, run high mode once, test Gemini, and have the owner rate findings of the released version.
 
 What the evaluations taught, so that it is not tried again:
 

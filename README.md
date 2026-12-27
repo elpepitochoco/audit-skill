@@ -53,6 +53,10 @@ The scripts pre-scan the target for mechanical leads (a map of its areas and lar
 
 Official documentation: [Codex](https://learn.chatgpt.com/docs/build-skills) · [Claude Code](https://code.claude.com/docs/en/skills) · [Claude web](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills) · [Gemini CLI](https://geminicli.com/docs/cli/skills/) · [Gemini web](https://support.google.com/gemini/answer/17094296)
 
+## Cost
+
+Above about 40 files, the skill shares the work between 2 or 3 subagents (4 or 5 in high mode) when the tool has them. It then costs more than a plain prompt: in single runs, about twice the price with Claude and about 5.7 times with Codex, for 3 to 5 times as many findings ([results](evaluation/results.md)). For a cheaper audit, name one theme or one folder.
+
 ## Try it
 
 - Whole repository: `Use the audit skill on this repository.`
