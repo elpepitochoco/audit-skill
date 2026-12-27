@@ -2,6 +2,30 @@
 
 See the [evaluation protocol](README.md). Each section describes its scope and deviations from the protocol.
 
+## 2026-12-27 — Improved skill with Claude and Codex, and a re-audit
+
+The skill at `6d18015` adds a map of the scope, notes candidates before qualifying them and follows sensitive operations to the stored object. On the second private repository (298 files in scope), **it reported 81 findings with Claude and 60 with Codex, and both chose a cheaper model for their subagents without being told which**. One run each, three themes, low mode, no network and no execution of the target.
+
+| Tool | Findings | Seconds | Files read in full | Subagents | Cost |
+| --- | ---: | ---: | ---: | --- | --- |
+| Claude Code 2.1.358, `claude-opus-5-6` | 81 | 401 | 152 | 3 on `claude-sonnet-5-6` | $7.78, of which $2.89 for the subagents |
+| Codex CLI 0.177.1, `gpt-6.3-astra` | 60 | 436 | 48 | 2 on `gpt-6.2-astra` | see below |
+
+Codex, against the earlier runs on the same commit, subagents included:
+
+| Run | Findings | Uncached input tokens | Cached input tokens | Output tokens |
+| --- | ---: | ---: | ---: | ---: |
+| Plain prompt | 12 | 39,974 | 527,536 | 4,402 |
+| Skill before the changes, 3 subagents | 43 | 333,769 | 4,012,287 | 27,425 |
+| Skill after the changes, 2 subagents | 60 | 200,357 | 3,613,680 | 23,675 |
+
+- **Codex**: 17 more findings than before for 40% less uncached input, but far fewer files read in full (48 against 123). It lost one High finding of the earlier run, that Claude reported again. About 5 to 7 times the tokens of the plain prompt.
+- **Codex quota**: the run took the five-hour window from 36% to 80%, more than the two earlier runs together, despite fewer tokens. The reason is unknown.
+- **Checks**: ten Claude findings drawn at random and ten Codex findings (four High, six at random) were compared with the code. None was contradicted, though not every detail was checked. Codex rated internal hardening gaps High that Claude rated Medium or Low.
+- **Re-audit**, Claude, security only on 16 files, $2.44: an earlier report was supplied and one of its findings had been fixed. The skill marked that one Fixed with its commit, seven Still present under the same IDs, and the rest Not rechecked, and numbered seven new findings after them.
+- **Format**: the three reports pass the checker.
+- **Limits**: the plain prompt was not run with Claude on this repository, and usefulness was not rated for these runs.
+
 ## 2026-12-27 — Second repository with Codex, full token count
 
 On a second private repository (305 tracked files), **low mode reported 43 findings against 12 for the plain prompt, for about eight times the tokens**. The skill found more serious defects, but the cost is not comparable with this tool and model.

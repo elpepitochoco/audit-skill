@@ -12,24 +12,21 @@ State on 2026-12-27, for whoever takes over. Delete this file when version 3 is 
 | --- | --- |
 | More useful findings than a plain prompt | Likely: about 2 to 3 times more on both repositories, from samples of 10 rated by Claude. |
 | No more noise | Likely: 1 useless finding in 20 against 3 in 20, but more so-so ones. |
-| Extra cost justified by the findings | No fixed limit (owner, 2026-12-27). Twice the price with Claude and Sonnet subagents, about 8 times the tokens with Codex. |
+| Extra cost justified by the findings | No fixed limit (owner, 2026-12-27). Twice the price with Claude and Sonnet subagents, about 5 to 7 times the tokens with Codex. |
 | Two or three real repositories | Two done, with a different tool on each. |
 | Better than version 2 | Not compared in this round. |
 
 ## What to do next
 
-The owner decided on 2026-12-27 to finish version 3 for Claude first and to reduce the cost with Codex afterwards.
+Claude and Codex are the main targets. Gemini comes later. No run is needed before the release; the owner has little quota left, so ask before any new one.
 
-On 2026-12-27 the owner let Claude rate the findings and run Codex tests, and warned that the quota is short. The two runs that followed used about 35% of a five-hour Codex window. **Keep runs few and check the quota first.**
+1. Open a pull request from `v3-subagents` to `v3`.
+2. Follow step 6 of the plan in VISION.md: tag and archive version 2, update the README, CONTRIBUTING, the example and the changelog, set the version to 3.0.0, then merge into `main` with the owner's agreement. Test the installation command afterwards.
+3. After the release: reduce the cost with Codex, run high mode once, test Gemini.
 
-1. **Reduce the cost of low mode.** Reading is where it goes: three subagents used three quarters of the uncached input on the second repository. Try fewer subagents or a cheaper model for them.
-2. **Do not look for a cost limit**: the owner wants none, as long as the skill finds clearly more than a plain prompt.
-3. **Check that the skill picks a cheaper model by itself.** `subagents.md` now asks for it without naming a tool. Not run yet: the Sonnet run set the model from outside with `CLAUDE_CODE_SUBAGENT_MODEL`. Look at it during the next real audit; the owner wants no run just for this.
-4. **Rely on the 2026-12-06 comparison with version 2** (12 findings, against 32 for the plain prompt and 21 for the first version 3 draft). The owner wants no new run before the release.
-5. **Run high mode once**, only if the owner wants more depth than low mode gives.
-6. If the criterion is met, open a pull request to `v3`, then follow step 6 of the plan in VISION.md.
+There is no cost limit, as long as the skill finds clearly more than a plain prompt. Version 2 is judged on the 2026-12-06 comparison (12 findings, against 32 for the plain prompt and 21 for the first version 3 draft).
 
-The three ideas accepted by the owner are in the skill since 2026-12-27: a map of the scope in `scan.cjs`, finding separated from qualifying, and following sensitive operations to the object they act on. The owner agreed to test them together in one run. High mode waits: no quota for it.
+The three ideas accepted by the owner are in the skill since 2026-12-27: a map of the scope in `scan.cjs`, finding separated from qualifying, and following sensitive operations to the object they act on. They were tested together with Claude and with Codex.
 
 ## What not to repeat
 
