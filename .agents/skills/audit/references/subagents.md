@@ -7,6 +7,7 @@ Each subagent reads its share of the target in a clean context, so more of the t
 - Group the areas into groups of similar reading size: 2 or 3 in **low** mode, the default; 4 or 5 in **high** mode, when the user asks for a high or deep audit. High costs more and reads more of the ordinary files. Keep an area with its tests and the documents that describe it, and areas that call each other together: a separate documentation group would read the code twice.
 - Every file in scope belongs to exactly one group, shared references included.
 - Start one subagent per group, in parallel. A subagent starts no other subagent.
+- If your tool lets you choose a subagent's model, use a capable but cheaper one than yours, not the smallest: subagents read and list, you qualify. A model the user chose takes precedence. Otherwise keep the default.
 
 ## What each subagent receives
 
@@ -31,4 +32,4 @@ It sees nothing of this conversation. Give it:
 - Make the pass between areas of step 5 yourself, from the candidates and targeted reads.
 - Qualify each candidate as step 6 says, reading the cited lines rather than whole files again. A subagent's word is a lead, not evidence.
 - If a subagent fails or returns no file counts, examine its group yourself or count its files as not read.
-- Add up the file counts for Coverage, and record the mode and the number of subagents in **Checks**.
+- Add up the file counts for Coverage, and record the mode, the number of subagents and their model if you chose it in **Checks**.

@@ -18,12 +18,14 @@ State on 2026-12-27, for whoever takes over. Delete this file when version 3 is 
 
 ## What to do next
 
+The owner decided on 2026-12-27 to finish version 3 for Claude first and to reduce the cost with Codex afterwards.
+
 On 2026-12-27 the owner let Claude rate the findings and run Codex tests, and warned that the quota is short. The two runs that followed used about 35% of a five-hour Codex window. **Keep runs few and check the quota first.**
 
 1. **Reduce the cost of low mode.** Reading is where it goes: three subagents used three quarters of the uncached input on the second repository. Try fewer subagents or a cheaper model for them.
 2. **Do not look for a cost limit**: the owner wants none, as long as the skill finds clearly more than a plain prompt.
-3. **Decide how to recommend a cheaper model for subagents.** The skill does not mention it: the test set it from outside with `CLAUDE_CODE_SUBAGENT_MODEL`. The skill must stay independent of any one tool.
-4. **Compare with version 2**, as VISION.md asks. The owner may also check a few of Claude's ratings.
+3. **Check that the skill picks a cheaper model by itself.** `subagents.md` now asks for it without naming a tool. Not run yet: the Sonnet run set the model from outside with `CLAUDE_CODE_SUBAGENT_MODEL`. Look at it during the next real audit; the owner wants no run just for this.
+4. **Rely on the 2026-12-06 comparison with version 2** (12 findings, against 32 for the plain prompt and 21 for the first version 3 draft). The owner wants no new run before the release.
 5. **Run high mode once**, only if the owner wants more depth than low mode gives.
 6. If the criterion is met, open a pull request to `v3`, then follow step 6 of the plan in VISION.md.
 
