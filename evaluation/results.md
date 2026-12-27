@@ -4,7 +4,7 @@ See the [evaluation protocol](README.md). Each section describes its scope and d
 
 ## 2026-12-27 — Improved skill with Claude and Codex, and a re-audit
 
-The skill at `6d18015` adds a map of the scope, notes candidates before qualifying them and follows sensitive operations to the stored object. On the second private repository (298 files in scope), **it reported 81 findings with Claude and 60 with Codex, and both chose a cheaper model for their subagents without being told which**. One run each, three themes, low mode, no network and no execution of the target.
+The skill at `6d18015` adds a map of the scope, notes candidates before qualifying them and follows sensitive operations to the stored object. On the second private repository (298 files in scope), **it reported 81 findings with Claude and 60 with Codex**. Claude chose a cheaper model for its subagents by itself. Codex chose an older one that is not cheaper. One run each, three themes, low mode, no network and no execution of the target.
 
 | Tool | Findings | Seconds | Files read in full | Subagents | Cost |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -20,7 +20,9 @@ Codex, against the earlier runs on the same commit, subagents included:
 | Skill after the changes, 2 subagents | 60 | 200,357 | 3,613,680 | 23,675 |
 
 - **Codex**: 17 more findings than before for 40% less uncached input, but far fewer files read in full (48 against 123). It lost one High finding of the earlier run, that Claude reported again. About 5 to 7 times the tokens of the plain prompt.
-- **Codex quota**: the run took the five-hour window from 36% to 80%, more than the two earlier runs together, despite fewer tokens. The reason is unknown.
+- **Codex cost**: at $8, $0.40 and $40 per million uncached input, cached input and output tokens, the same published price for both models, the three runs come to about $0.71, $5.37 and $4.00.
+- **Codex quota**: the run took the five-hour window from 36% to 80%, more than the two earlier runs together. The likely cause is the subagents' model: third-party sources give `gpt-6.2-astra` a third of the plan allowance of `gpt-6.3-astra`. Counting it three times predicts 45 points, against 44 observed. With the default model the same run would take about 23.
+- **Correction made after the run**: `subagents.md` now asks for another model only when it is known to cost less. Not run since.
 - **Checks**: ten Claude findings drawn at random and ten Codex findings (four High, six at random) were compared with the code. None was contradicted, though not every detail was checked. Codex rated internal hardening gaps High that Claude rated Medium or Low.
 - **Re-audit**, Claude, security only on 16 files, $2.44: an earlier report was supplied and one of its findings had been fixed. The skill marked that one Fixed with its commit, seven Still present under the same IDs, and the rest Not rechecked, and numbered seven new findings after them.
 - **Format**: the three reports pass the checker.

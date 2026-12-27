@@ -7,7 +7,7 @@ Each subagent reads its share of the target in a clean context, so more of the t
 - Group the areas into groups of similar reading size: 2 or 3 in **low** mode, the default; 4 or 5 in **high** mode, when the user asks for a high or deep audit. High costs more and reads more of the ordinary files. Keep an area with its tests and the documents that describe it, and areas that call each other together: a separate documentation group would read the code twice.
 - Every file in scope belongs to exactly one group, shared references included.
 - Start one subagent per group, in parallel. A subagent starts no other subagent.
-- If your tool lets you choose a subagent's model, use a capable but cheaper one than yours, not the smallest: subagents read and list, you qualify. A model the user chose takes precedence. Otherwise keep the default.
+- Subagents read and list, you qualify: if your tool lets you choose their model, use a capable one, not the smallest, that you know costs less than yours. An older version of your model is not cheaper for being older. If unsure, keep the default. A model the user chose takes precedence.
 
 ## What each subagent receives
 
