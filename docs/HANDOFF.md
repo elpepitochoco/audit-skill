@@ -26,7 +26,7 @@ Claude and Codex are the main targets. Gemini comes later. No run is needed befo
 
 There is no cost limit, as long as the skill finds clearly more than a plain prompt. Version 2 is judged on the 2026-12-06 comparison (12 findings, against 32 for the plain prompt and 21 for the first version 3 draft).
 
-The three ideas accepted by the owner are in the skill since 2026-12-27: a map of the scope in `scan.cjs`, finding separated from qualifying, and following sensitive operations to the object they act on. They were tested together with Claude and with Codex. Codex then chose an older model that was not cheaper, so the instruction on the subagents' model was tightened; that wording has not been run.
+The three ideas accepted by the owner are in the skill since 2026-12-27: a map of the scope in `scan.cjs`, finding separated from qualifying, and following sensitive operations to the object they act on. They were tested together with Claude and with Codex. Codex then chose an older model that was not cheaper, so the instruction on the subagents' model was tightened. In a dry run, Codex then kept its own model.
 
 ## What not to repeat
 
