@@ -10,7 +10,7 @@ const scripts = join(__dirname, '..', '.agents', 'skills', 'audit', 'scripts');
 const { checkText } = require(join(scripts, 'check-report.cjs'));
 const examples = join(__dirname, '..', 'examples');
 const exampleName = readdirSync(examples).find((n) => n.endsWith('.md'));
-const example = readFileSync(join(examples, exampleName), 'utf8');
+const example = readFileSync(join(examples, exampleName), 'utf8').replace(/\r\n/g, '\n');
 
 const errorsOf = (text, name = exampleName) => checkText(name, text);
 const expectError = (text, pattern, name) => {

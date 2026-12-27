@@ -63,7 +63,7 @@ test('never overwrites a report and refuses an audits path that is not a real di
 
   const other = temp(t, 'audit-skeleton-link-');
   const elsewhere = temp(t, 'audit-skeleton-target-');
-  symlinkSync(elsewhere, join(other, 'audits'), 'dir');
+  symlinkSync(elsewhere, join(other, 'audits'), 'junction');
   assert.throws(() => create(other, report), /not a real directory/);
   assert.equal(readdirSync(elsewhere).length, 0);
 });
