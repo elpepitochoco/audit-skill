@@ -18,7 +18,8 @@ For each run:
 
 - **Findings**: the number of distinct findings. One cause listed twice counts once.
 - **Unique**: the findings no other contender found.
-- **Tokens and duration**, as the agent tool reports them.
+- **Tokens, cost and duration**, as the agent tool reports them, subagents included. Record uncached input, cached input and output separately: they are not billed at the same price.
+- **Files read in full**, from the run's log when there is one, otherwise as the report states.
 - **Noise**: on a sample, the share of findings the repository owner would not act on, including a documented choice reported as a defect. When the owner cannot review, mark only what can be checked: a finding contradicted by the code, or a deliberate choice of the project's references reported as a gap.
 - **Misses**: serious findings of one contender that another missed, checked in the code.
 

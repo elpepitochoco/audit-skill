@@ -52,6 +52,8 @@ This is where findings come from. Split the scope into areas (modules, services,
 - Keep every candidate. Several instances of one cause make one finding; different causes make different findings.
 - Before running any command of the target (tests, linters, builds), read it and its configuration. Run it only if it writes nothing outside a temporary copy, needs no credentials and no network. Otherwise read instead, and say so in Coverage.
 
+When the scope holds more than about 40 files and your tool can start subagents, start them for this step as [references/subagents.md](references/subagents.md) says: asking for this audit asks for them. Otherwise examine the areas yourself.
+
 When the scope is too large to read entirely, read the riskiest areas and the README in full, and in **every other area** read some ordinary implementation files in full. Say in Coverage what was sampled.
 
 ## 6. Qualify each finding
