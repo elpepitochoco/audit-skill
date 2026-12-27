@@ -8,10 +8,10 @@ const { join } = require('node:path');
 const test = require('node:test');
 
 const skill = join(__dirname, '..', '.agents', 'skills', 'audit');
-const CORE = ['SKILL.md', 'references/criteria.md', 'references/report.md', 'references/tracking.md'];
+const CORE = ['SKILL.md', 'references/criteria.md', 'references/report.md'];
 const MAX_FILE = 8000;
-const MAX_CORE = 31000;
-const MAX_TOTAL = 64000;
+const MAX_CORE = 18000;
+const MAX_TOTAL = 26000;
 
 // Without \r, so a CRLF checkout on Windows measures the same.
 const size = (f) => Buffer.byteLength(readFileSync(join(skill, f), 'utf8').replace(/\r/g, ''));

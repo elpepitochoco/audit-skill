@@ -54,7 +54,7 @@ test('reports leads with masked secrets, including history-only ones', (t) => {
   assert.match(out, /"lodash": "\*" is not pinned/);
   assert.match(out, /2 dependencies, no lockfile/);
   assert.doesNotMatch(out, /express/);
-  assert.match(out, /## Source files no test file names\n- src\/users\.js\n/);
+  assert.match(out, /## Where the project references may be\n- README\.md\n/);
   assert.doesNotMatch(out, /users\.js:\d/, 'environment lookups are not secrets');
   assert.ok(!out.includes(historyKey) && !out.includes(treeKey), 'secret values stay masked');
   assert.doesNotMatch(out, /audits\/|\.claude/);
@@ -183,7 +183,7 @@ test('survives symbolic links, malformed links and a failing git log, and masks 
   assert.match(failing.stdout, /Note: incomplete: git log failed/);
 });
 
-test('flags CI, container, environment-file and HTML page leads without flagging safe forms', (t) => {
+test('flags CI, container and environment-file leads without flagging safe forms', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'audit-scan-config-'));
   t.after(() => rmSync(root, { recursive: true }));
   mkdirSync(join(root, '.github', 'workflows'), { recursive: true });
@@ -199,8 +199,6 @@ test('flags CI, container, environment-file and HTML page leads without flagging
   writeFileSync(join(root, 'Dockerfile.ok'), 'FROM node@sha256:abcd\nENV API_KEY=$API_KEY\nUSER node\n');
   writeFileSync(join(root, '.env'), 'X=1\n');
   writeFileSync(join(root, '.env.example'), 'X=\n');
-  writeFileSync(join(root, 'page.html'), '<!doctype html><html><head></head><body></body></html>');
-  writeFileSync(join(root, 'ok.html'), '<html lang="en"><head><title>Home</title></head></html>');
 
   const result = run(root, root);
   assert.equal(result.status, 0, result.stderr);
@@ -209,14 +207,13 @@ test('flags CI, container, environment-file and HTML page leads without flagging
   assert.match(out, /pr\.yml: no permissions block/);
   assert.match(out, /pr\.yml:6 actions\/checkout@v4 is not pinned/);
   assert.match(out, /pr\.yml:11 untrusted `github\.event\.pull_request\.title` expanded/);
-  assert.doesNotMatch(out, /org\/tool|local-action|ok\.yml/);
+  const leads = out.slice(out.indexOf('## Dependencies')); // the map above names every file
+  assert.doesNotMatch(leads, /org\/tool|local-action|ok\.yml/);
   assert.match(out, /Dockerfile:5 API_KEY gets a value in the image/);
   assert.match(out, /- Dockerfile: the final stage runs as root/);
-  assert.doesNotMatch(out, /FROM node:22|FROM build|NPM_TOKEN|PORT|Dockerfile\.ok/);
+  assert.doesNotMatch(leads, /FROM node:22|FROM build|NPM_TOKEN|PORT|Dockerfile\.ok/);
   assert.match(out, /- \.env: environment file in the target/);
-  assert.doesNotMatch(out, /\.env\.example/);
-  assert.match(out, /- page\.html: no page title\n- page\.html: no page language/);
-  assert.doesNotMatch(out, /ok\.html/);
+  assert.doesNotMatch(leads, /\.env\.example/);
 });
 
 test('does not read through a parent folder that links outside the target', (t) => {
@@ -321,27 +318,35 @@ test('lists high-entropy values as weaker leads and leaves digests, IDs, paths a
   assert.doesNotMatch(excluded, /settings\.env\.example:1/, 'an excluded file gives no entropy lead');
 });
 
-test('flags focus order, context changes and image links in HTML, once per page and pattern', (t) => {
+test('maps the scope: areas split by size, largest files and files sensitive by name', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'audit-scan-'));
   t.after(() => rmSync(root, { recursive: true }));
-  const nav = (alt) => `<a href="home.html"><img src="nav_home.gif"${alt}></a>\n`;
-  const page = (title, alt) => `<html lang="en"><head><title>${title}</title></head><body>\n${nav(alt)}`
-    + '<a href="javascript:go()" onFocus="blur();">x</a>\n<a href="a.html" onfocus="this.blur()">y</a>\n'
-    + '<select onchange="location.href = this.value;"></select>\n<input tabindex="3">\n</body></html>\n';
-  writeFileSync(join(root, 'one.html'), page('City', ''));
-  writeFileSync(join(root, 'two.html'), page('City', ' alt="Home"'));
-  writeFileSync(join(root, 'ok.html'), '<html lang="en"><head><title>Ok</title></head><body><nav><a href="#m">Skip</a></nav><main id="m"><a href="x.html">Home</a><select onchange="update(this)"></select><input tabindex="0"></main></body></html>\n');
+  for (const dir of ['src/big/one', 'src/big/two', 'src/small', 'tests', 'docs']) mkdirSync(join(root, dir), { recursive: true });
+  for (let i = 0; i < 25; i++) {
+    writeFileSync(join(root, 'src/big/one', `f${i}.js`), 'a\nb\n');
+    writeFileSync(join(root, 'src/big/two', `f${i}.js`), 'a\n');
+  }
+  writeFileSync(join(root, 'src/big/index.js'), 'a');
+  writeFileSync(join(root, 'src/small/userLogin.js'), 'x\n'.repeat(90));
+  writeFileSync(join(root, 'src/small/author.js'), 'x\n');
+  writeFileSync(join(root, 'src/small/empty.js'), '');
+  writeFileSync(join(root, 'src/small/schema.sql'), 'x\n');
+  writeFileSync(join(root, 'tests/login.js'), 'x\n'.repeat(200));
+  writeFileSync(join(root, 'docs/admin.md'), 'x\n'.repeat(300));
+  writeFileSync(join(root, 'yarn.lock'), 'x\n'.repeat(5000));
 
-  const result = run(root, '--checks=html', '.');
-  assert.equal(result.status, 0, result.stderr);
-  const out = result.stdout;
-  assert.match(out, /- one\.html: no main landmark/);
-  assert.match(out, /- one\.html:3 onfocus handler removes focus or changes context \(2 lines: 3, 4\)/);
-  assert.match(out, /- one\.html:5 onchange handler changes context on input\n/);
-  assert.match(out, /- one\.html:3 link target is javascript:/);
-  assert.match(out, /- one\.html:6 positive tabindex/);
-  assert.match(out, /- one\.html:2 1 links hold only an image, 1 with no text alternative/);
-  assert.match(out, /- one\.html, two\.html: same page title/);
-  assert.match(out, /image links to home\.html with 2 different text alternatives/);
-  assert.doesNotMatch(out, /ok\.html/);
+  const out = run(root, '.').stdout;
+  const part = (title) => out.split(`## ${title}\n`)[1].split('\n\n')[0].split('\n');
+  assert.deepEqual(part('Areas by reading size'), [
+    '- docs/: 1 files, 300 lines',
+    '- tests/: 1 files, 200 lines, 1 test files',
+    '- src/small/: 4 files, 92 lines',
+    '- src/big/one/: 25 files, 50 lines',
+    '- src/big/two/: 25 files, 25 lines',
+    '- src/big/ (direct files): 1 files, 1 lines',
+  ], 'a folder over 40 files is split, and a lock file is left out');
+  assert.equal(part('Largest source files')[0], '- src/small/userLogin.js: 90 lines', 'neither a test nor a document');
+  assert.deepEqual(part('Files that may be sensitive, by name'), ['- src/small/userLogin.js: login'], 'whole words only');
+
+  assert.doesNotMatch(run(root, '--checks=docs', '.').stdout, /Areas by reading size/, 'no partial map when checks are selected');
 });

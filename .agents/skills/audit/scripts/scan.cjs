@@ -2,7 +2,7 @@
 
 // Read-only pre-scan: prints leads for checks the references already require
 // (secrets in the tree and the Git history, documented commands and links, pinned
-// dependencies, vendored code, tested files) and the file count for Coverage.
+// dependencies, CI and container configuration), a map of the scope and the file count for Coverage.
 // Usage: node scan.cjs [--checks=<list>] [--exclude=<path-prefix>] [--no-entropy] <target-root> [<path-prefix>...]
 // Per-file problems go under Not scanned.
 
@@ -18,7 +18,7 @@ const MAX_HISTORY_COMMITS = 5000; // newest commits whose patches are read for s
 const MAX_HISTORY_BYTES = 512 * 1024 * 1024; // patch text read before stopping, to bound the scan time
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'audits', '.venv', 'venv', '__pycache__', 'dist', 'build']);
 const SKILL_DIRS = ['.agents/skills/audit/', '.claude/skills/audit/'];
-const CHECKS = ['docs', 'secrets', 'dependencies', 'ci', 'containers', 'html', 'tests', 'vendor'];
+const CHECKS = ['docs', 'secrets', 'dependencies', 'ci', 'containers'];
 
 const SECRET_PATTERNS = [
   ['private key', /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/, () => 'PEM block'],
@@ -251,18 +251,11 @@ function checkDependencies(file, text, files, out) {
 const WORKFLOW = /(?:^|\/)\.github\/workflows\/[^/]+\.ya?ml$/;
 const DOCKERFILE = /(?:^|\/)(?:Dockerfile|Containerfile)(?:\.[\w-]+)?$|\.Dockerfile$/;
 const ENV_FILE = /(?:^|\/)\.env(?:\.(?!example$|sample$|template$|dist$)[\w-]+)?$/;
-const HTML = /\.html?$/i;
-const CONFIG_CHECKS = [['ci', WORKFLOW], ['containers', DOCKERFILE], ['secrets', ENV_FILE], ['html', HTML]];
-const HTML_LEADS = [
-  [/\btabindex\s*=\s*["']?[1-9]/i, 'positive tabindex: focus order may not follow the reading order'],
-  [/\bonfocus\s*=\s*["'][^"']*(?:blur|location|submit|open)\b/i, 'onfocus handler removes focus or changes context'],
-  [/\bonchange\s*=\s*["'][^"']*(?:location|submit|open)\b/i, 'onchange handler changes context on input'],
-  [/<a\s[^>]*href\s*=\s*["']?javascript:/i, 'link target is javascript:, not a real link'],
-];
+const CONFIG_CHECKS = [['ci', WORKFLOW], ['containers', DOCKERFILE], ['secrets', ENV_FILE]];
 const SECRET_NAME =/(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|CREDENTIALS?)/i;
 
-// CI workflows, container files, committed environment files and HTML pages: configuration
-// mistakes a reader skims over. Each line is a lead under criteria.md's Security or Accessibility rows.
+// CI workflows, container files and committed environment files: configuration mistakes
+// a reader skims over. Each line is a lead under criteria.md's Security rows.
 function checkConfig(kind, file, text, out) {
   const lines = text.split(/\r?\n/);
   if (kind === 'ci') {
@@ -301,52 +294,77 @@ function checkConfig(kind, file, text, out) {
     if (!user || /^(?:root|0)(?::|$)/.test(user)) out.containers.push(`${file}: the final stage runs as root (no USER)`);
   } else if (kind === 'secrets') {
     out.envFiles.push(`${file}: environment file in the target`);
-  } else if (/<html[\s>]/i.test(text)) {
-    const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(text)?.[1].replace(/\s+/g, ' ').trim();
-    if (!title) out.pages.push(`${file}: no page title`);
-    else out.titles.push([title.toLowerCase(), file]);
-    if (!/<html[^>]*\slang\s*=\s*["']?\w/i.test(text)) out.pages.push(`${file}: no page language`);
-    if (/<nav[\s>]|<a\s/i.test(text) && !/<main[\s>]|role\s*=\s*["']?main/i.test(text)) out.pages.push(`${file}: no main landmark, check for a way to skip repeated blocks`);
-    // One lead per file and pattern, with its lines, so a page that repeats a pattern costs one line.
-    for (const [pattern, lead] of HTML_LEADS) {
-      const at = lines.flatMap((line, i) => (pattern.test(line) ? [i + 1] : []));
-      if (at.length) out.pages.push(`${file}:${at[0]} ${lead}${at.length > 1 ? ` (${at.length} lines: ${at.slice(0, 8).join(', ')}${at.length > 8 ? ', …' : ''})` : ''}`);
-    }
-    // Links whose only content is an image: candidates for images of text and for names that differ across pages.
-    for (const m of text.matchAll(/<a\s[^>]*href\s*=\s*["']?([^"'\s>]+)[^>]*>\s*<img\b([^>]*)>\s*<\/a>/gi)) {
-      const alt = /\balt\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(m[2]);
-      const name = (alt?.[1] ?? alt?.[2] ?? alt?.[3] ?? '').trim();
-      const line = text.slice(0, m.index).split('\n').length;
-      out.imageLinks.push([m[1], name, `${file}:${line}`]);
-    }
   }
 }
 
-// Cross-page HTML leads: one title shared by several pages, and one link target named differently across pages.
-function crossPageLeads(out) {
-  const byTitle = new Map();
-  for (const [title, file] of out.titles) byTitle.set(title, [...(byTitle.get(title) ?? []), file]);
-  for (const files of byTitle.values()) if (files.length > 1) out.pages.push(`${files.join(', ')}: same page title`);
-  const byHref = new Map();
-  const byFile = new Map();
-  for (const [href, name, at] of out.imageLinks) {
-    const [file, line] = at.split(/:(?=\d+$)/);
-    byFile.set(file, [...(byFile.get(file) ?? []), [line, name]]);
-    if (!byHref.has(href)) byHref.set(href, new Map());
-    byHref.get(href).set(name, at);
-  }
-  for (const [file, links] of byFile) {
-    const unnamed = links.filter(([, name]) => !name).length;
-    out.pages.push(`${file}:${links[0][0]} ${links.length} links hold only an image${unnamed ? `, ${unnamed} with no text alternative` : ''}: check for images of text`);
-  }
-  for (const [href, names] of byHref) {
-    if (names.size > 1) out.pages.push(`${[...names.values()].join(', ')}: image links to ${href} with ${names.size} different text alternatives`);
-  }
-}
-
-const CODE = /\.(?:c?js|mjs|jsx|tsx?|py|go|rb|java|cs|php|rs|kt|swift)$/;
-const TEST = /(?:^|\/)(?:tests?|__tests__|spec)\/|[._-](?:test|spec)\.[a-z]+$|(?:^|\/)test_[^/]+\.py$|_test\.(?:go|py)$/;
 const VENDOR = /(?:^|\/)(?:vendor|third[_-]party|external)\/|\.min\.(?:js|css)$/;
+
+const DOC = /\.(?:md|markdown|rst|adoc|txt)$/i;
+const ROOT_DOC = /^(?:README|CONTRIBUTING|SECURITY|ARCHITECTURE|DESIGN|CHANGELOG|AGENTS|CLAUDE)\b/i;
+
+// Where the project's own references may be: root documents by name, and documentation folders by size.
+function referenceLeads(files) {
+  const roots = files.filter((f) => !f.includes('/') && DOC.test(f) && ROOT_DOC.test(f));
+  const byFolder = new Map();
+  for (const f of files) {
+    if (!f.includes('/') || !DOC.test(f)) continue;
+    const top = f.split('/')[0];
+    byFolder.set(top, (byFolder.get(top) ?? 0) + 1);
+  }
+  const folders = [...byFolder].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]).map(([d, n]) => `${d}/ (${n} documents)`);
+  return [...roots, ...folders];
+}
+
+const MAX_AREA_FILES = 40; // a larger folder is split into its subfolders
+const MAX_MAP_FILES = 15;
+const TEST_FILE = /(?:^|\/)(?:tests?|__tests__)\/|[._-](?:test|spec)\.[^/]+$|(?:^|\/)test_[^/]+$/i;
+// ponytail: English words in the path only; read the content if names prove too poor a signal.
+const SENSITIVE = new Set(('auth authn authz authentication authorization login logout signup oauth sso session sessions cookie password passwords '
+  + 'credential credentials token tokens secret secrets crypto encryption permission permissions role roles rbac acl policy policies access admin '
+  + 'payment payments billing invoice checkout upload uploads import export webhook webhooks delete purge restore backup migration migrations deploy '
+  + 'worker workers job jobs queue scheduler guard proxy').split(' '));
+
+function sensitiveWords(file) {
+  const words = file.replace(/\.[^./]+$/, '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/);
+  return [...new Set(words.filter((w) => SENSITIVE.has(w)))];
+}
+
+// Areas of comparable size, so the agent can split the work without exploring first.
+function areas(files, dir = '') {
+  const direct = [];
+  const folders = new Map();
+  for (const f of files) {
+    const rest = f.slice(dir.length);
+    const slash = rest.indexOf('/');
+    if (slash < 0) { direct.push(f); continue; }
+    const sub = dir + rest.slice(0, slash + 1);
+    if (!folders.has(sub)) folders.set(sub, []);
+    folders.get(sub).push(f);
+  }
+  const out = direct.length ? [{ name: folders.size || !dir ? `${dir || './'} (direct files)` : dir, files: direct }] : [];
+  for (const [sub, inside] of folders) {
+    if (inside.length > MAX_AREA_FILES) out.push(...areas(inside, sub));
+    else out.push({ name: sub, files: inside });
+  }
+  return out;
+}
+
+// `lines` holds the line count of each text file read; lock files and vendored code are left out.
+function scopeMap(lines) {
+  const files = [...lines.keys()].filter((f) => !ENTROPY_SKIP.test(f) && !VENDOR.test(f));
+  const count = (list) => list.reduce((sum, f) => sum + lines.get(f), 0);
+  const byLines = (a, b) => lines.get(b) - lines.get(a);
+  const source = files.filter((f) => !DOC.test(f) && !TEST_FILE.test(f));
+  return {
+    areas: areas(files).map((a) => ({ ...a, lines: count(a.files), tests: a.files.filter((f) => TEST_FILE.test(f)).length }))
+      .sort((a, b) => b.lines - a.lines)
+      .map((a) => `${a.name}: ${a.files.length} files, ${a.lines} lines${a.tests ? `, ${a.tests} test files` : ''}`),
+    largest: [...source].sort(byLines).slice(0, MAX_MAP_FILES).map((f) => `${f}: ${lines.get(f)} lines`),
+    sensitive: source.map((f) => ({ f, words: sensitiveWords(f) })).filter((x) => x.words.length)
+      .sort((a, b) => b.words.length - a.words.length || byLines(a.f, b.f))
+      .map(({ f, words }) => `${f}: ${words.join(', ')}`),
+  };
+}
 
 function matchesPrefix(file, prefixes) {
   return prefixes.some((p) => file === p || file.startsWith(p.replace(/\/?$/, '/')));
@@ -358,25 +376,21 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
   const all = listFiles(root, inGit);
   const files = all.filter((f) => (!prefixes.length || matchesPrefix(f, prefixes)) && !matchesPrefix(f, exclude));
   const fileSet = new Set(all);
-  const out = { secrets: [], history: [], commands: [], links: [], deps: [], ci: [], containers: [], envFiles: [], entropy: [], pages: [], titles: [], imageLinks: [], vendored: [], unread: [], untested: [] };
+  const out = { secrets: [], history: [], commands: [], links: [], deps: [], ci: [], containers: [], envFiles: [], entropy: [], unread: [] };
   const current = new Set();
-  const texts = new Map();
+  const lineCounts = new Map();
   for (const file of files) {
     const docs = enabled.has('docs') && /\.(?:md|markdown)$/i.test(file);
     const dependencies = enabled.has('dependencies') && (file.endsWith('package.json') || REQUIREMENTS.test(file));
     const [config] = CONFIG_CHECKS.find(([, pattern]) => pattern.test(file)) ?? [];
     const checkConfiguration = enabled.has(config);
-    const test = enabled.has('tests') && TEST.test(file);
-    const vendor = (enabled.has('vendor') || enabled.has('tests')) &&
-      (VENDOR.test(file) || /\.(?:c?js|css)$/.test(file));
-    if (checks && !(enabled.has('secrets') || docs || dependencies || checkConfiguration || test || vendor)) continue;
+    if (checks && !(enabled.has('secrets') || docs || dependencies || checkConfiguration)) continue;
 
     // One unreadable file must not cost the agent every other lead.
     try {
       const { text, skip } = readText(root, file);
       if (skip) { out.unread.push(`${file} (${skip})`); continue; }
-      // Only test texts are needed later; keeping every file would hold the whole tree in memory.
-      if (test) texts.set(file, text);
+      lineCounts.set(file, text.split('\n').length - (text.endsWith('\n') || !text ? 1 : 0));
       if (enabled.has('secrets')) {
         const lines = text.split(/\r?\n/);
         const known = new Set();
@@ -392,12 +406,10 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
       if (docs) checkDocs(root, file, text, out);
       if (dependencies) checkDependencies(file, text, fileSet, out);
       if (checkConfiguration) checkConfig(config, file, text, out);
-      if (vendor && (VENDOR.test(file) || text.split('\n', 20).some((l) => l.length > 1000))) out.vendored.push(file);
     } catch (error) {
       out.unread.push(`${file} (${error.code || error.message})`);
     }
   }
-  crossPageLeads(out);
   let historyNote = null;
   if (inGit && enabled.has('secrets')) {
     const { hits, error, stoppedAt } = await historySecrets(root, prefixes, current, maxHistoryBytes, exclude);
@@ -408,16 +420,8 @@ async function scan(root, prefixes, { maxHistoryBytes = MAX_HISTORY_BYTES, check
     else if (stoppedAt !== null) historyNote = `stopped after ${Math.round(maxHistoryBytes / 1048576)} MB of patches, at commit ${stoppedAt || 'the first'}; older history not checked`;
     else if (total > MAX_HISTORY_COMMITS) historyNote = `newest ${MAX_HISTORY_COMMITS} of ${total} commits checked; older history not checked`;
   }
-  const tests = files.filter((f) => TEST.test(f) && texts.has(f));
-  const testText = tests.map((f) => texts.get(f)).join('\n');
-  const sources = files.filter((f) => CODE.test(f) && !TEST.test(f) && !out.vendored.includes(f));
-  if (tests.length) {
-    for (const f of sources) {
-      const stem = posix.basename(f).replace(/\.[^.]+$/, '');
-      if (!new RegExp(`\\b${stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(testText)) out.untested.push(f);
-    }
-  }
-  return { inGit, files, tests, sources, out, historyNote, entropy };
+  // Selected checks read only some files, so a map would be partial.
+  return { inGit, files, out, historyNote, entropy, map: checks ? null : scopeMap(lineCounts) };
 }
 
 function section(title, lines, empty = 'none') {
@@ -435,7 +439,7 @@ function section(title, lines, empty = 'none') {
   return `## ${title}\n${shown.length ? shown.join('\n') : empty}\n`;
 }
 
-function format(root, prefixes, { inGit, files, tests, sources, out, historyNote, entropy = true }, checks, exclude) {
+function format(root, prefixes, { inGit, files, out, historyNote, entropy = true, map }, checks, exclude) {
   const enabled = new Set(checks ?? CHECKS);
   const byExt = {};
   for (const f of files) {
@@ -448,8 +452,12 @@ function format(root, prefixes, { inGit, files, tests, sources, out, historyNote
     ...(checks ? [`Checks selected: ${checks.join(', ')}.`] : []),
     ...(exclude.length ? [`Excluded path prefixes (tree and history): ${exclude.join(', ')}.`] : []),
     'Leads only: confirm each one in the source before reporting it.\n',
-    `## Files\n- ${files.length} in scope${inGit ? ' (Git: tracked and untracked, ignored files excluded)' : ' (outside Git: directory walk)'}: ${exts || 'none'}\n` +
-      (enabled.has('tests') ? `- ${sources.length} source files, ${tests.length} test files\n` : ''),
+    `## Files\n- ${files.length} in scope${inGit ? ' (Git: tracked and untracked, ignored files excluded)' : ' (outside Git: directory walk)'}: ${exts || 'none'}\n`,
+    map && section('Areas by reading size', map.areas),
+    map && section('Largest source files', map.largest),
+    map && section('Files that may be sensitive, by name', map.sensitive.slice(0, MAX_MAP_FILES * 2)) +
+      (map.sensitive.length > MAX_MAP_FILES * 2 ? `Note: ${map.sensitive.length - MAX_MAP_FILES * 2} more not shown.\n` : ''),
+    section('Where the project references may be', referenceLeads(files), 'no documentation found'),
     // Says what an empty section does not prove, so it is not read as a clean bill.
     enabled.has('secrets') && `Secret checks match ${SECRET_PATTERNS.length} known formats (${SECRET_PATTERNS.map(([t]) => t).join(', ')})${entropy
       ? ', plus high-entropy quoted values in the current tree only (lock files, vendored code, digests and UUIDs left out)'
@@ -466,9 +474,6 @@ function format(root, prefixes, { inGit, files, tests, sources, out, historyNote
     enabled.has('ci') && section('CI workflows', out.ci),
     enabled.has('containers') && section('Container files', out.containers),
     enabled.has('secrets') && section('Environment files', out.envFiles),
-    enabled.has('html') && section('HTML pages', out.pages),
-    enabled.has('vendor') && section('Vendored, minified or generated files', out.vendored),
-    enabled.has('tests') && section('Source files no test file names', out.untested, tests.length ? 'none' : 'no test files found'),
     section('Not scanned', out.unread),
   ].filter(Boolean).join('\n');
 }
