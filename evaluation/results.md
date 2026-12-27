@@ -2,9 +2,9 @@
 
 See the [evaluation protocol](README.md). Each section describes its scope and deviations from the protocol.
 
-## 2026-12-27 — Claude: plain prompt against two subagent versions
+## 2026-12-27 — Claude: plain prompt against three subagent setups
 
-On one private repository, **the leaner subagent version found 63 findings for $9.64**, against 26 for $3.99 with the plain prompt: the same cost per finding, 2.4 times the total cost.
+On one private repository, **low mode with Sonnet subagents reported 87 findings for $7.79**, against 26 for $3.99 with the plain prompt: 3.3 times the findings for twice the cost. The success criterion is not met yet: usefulness and noise are unmeasured, and only one repository was tried.
 
 Each run used a fresh copy of the same commit (686 tracked files), Claude Code 2.1.358, `claude-opus-5-6` at medium effort, no network, and all three themes. One run per contender. Version 2 was omitted. Earlier audits in the project's own documentation were left in every copy.
 
@@ -13,12 +13,15 @@ Each run used a fresh copy of the same commit (686 tracked files), Claude Code 2
 | Plain prompt | 26 | $3.99 | 5 | 30 | 340,620 | 2,596,326 | 37,206 |
 | 5 subagents (`82becb5`) | 83 | $19.98 | 12 | 81,767 | 2,191,077 | 10,322,085 | 290,392 |
 | 3 subagents, reference note | 63 | $9.64 | 10 | 84 | 934,519 | 4,577,973 | 167,173 |
+| Same, Sonnet subagents | 87 | $7.79 | 11 | 132 | 1,023,801 | 9,772,648 | 186,524 |
 
-- **Duplicate reading**: 42% of the volume opened with the Read tool was read more than once with 5 subagents, 24% with 3. The causes were references passed as pointers, which every subagent opened, and a separate documentation group that read the code again.
-- **Overlap**, matched by hand: about 23 of the plain prompt's 26 findings are in the 5-subagent report, about 20 in the 3-subagent one. The 3-subagent report keeps 24 of the 35 Medium findings of the 5-subagent one.
-- **Misses**: the 5-subagent run missed a serious reliability defect that the plain prompt and the 3-subagent run both ranked first.
-- **Checks**: both skill reports passed the format checker. 15 skill findings were compared with the code and all held, one of them checked only in part; the others were not checked. Usefulness and noise remain unmeasured.
-- **Budget caps**: $25 for the first two runs, $10 for the third. With 5 subagents, the lead stopped some readers early for budget reasons, so its coverage is probably understated.
+The last two rows use the skill text of `3223812`, which became **low** mode in `7e52bbe`. In the last one, `claude-opus-5-6` led ($3.94) and `claude-sonnet-5-6` read ($3.85), set with `CLAUDE_CODE_SUBAGENT_MODEL`. **High** mode, 4 or 5 subagents with the same fixes, has not been run.
+
+- **Duplicate reading**: 42% of the volume opened with the Read tool was read more than once with 5 subagents, 24% with 3 and 8% with 3 on Sonnet. The causes were references passed as pointers, which every subagent opened, and a separate documentation group that read the code again.
+- **Overlap**, matched by hand: about 23 of the plain prompt's 26 findings are in the 5-subagent report, about 20 in the 3-subagent one and about 22 in the Sonnet one. Of the 35 Medium findings of the 5-subagent report, the 3-subagent report keeps 24 and the Sonnet one 25, some at a lower priority.
+- **Misses**: the 5-subagent run missed a serious reliability defect that the three other runs all ranked first. The two 3-subagent runs both missed a failed file deletion that the plain prompt and the 5-subagent run found.
+- **Checks**: the three skill reports passed the format checker. 29 skill findings, 14 of them from the Sonnet run, were compared with the code and all held, one of them checked only in part. They were not drawn at random, and the others were not checked. Usefulness and noise remain unmeasured.
+- **Budget caps**: $25 for the first two runs, $10 for the last two. With 5 subagents, the lead stopped some readers early for budget reasons, so its coverage is probably understated.
 
 ## 2026-12-27 — Codex with and without subagents
 
