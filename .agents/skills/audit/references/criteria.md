@@ -2,7 +2,7 @@
 
 ## Grid
 
-Walk every sub-theme of each theme in scope. A sub-theme that cannot apply (no user input, no documentation of interfaces) is **not applicable**, with the reason. The questions are starting points, not limits: report any gap that belongs to the sub-theme.
+Look for every sub-theme of each theme in scope, in each area. A sub-theme that cannot apply (no user input, no documentation of interfaces) is **not applicable**, with the reason. The questions are starting points, not limits: report any gap that belongs to the sub-theme.
 
 ### Security
 

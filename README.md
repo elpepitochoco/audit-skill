@@ -1,6 +1,6 @@
 # Audit
 
-An agent skill that audits a repository, or a part of it, for **security, documentation and code quality**. It reads the project's own references first (specifications, architecture and decision records, README), walks every sub-theme across the scope, and writes a Markdown report in `audits/` with evidenced findings, ranked by priority, each classified as a **gap** against the references, a **choice to revisit**, or a finding **outside the references**. Its aim is more useful findings than a plain "audit this repository" prompt.
+An agent skill that audits a repository, or a part of it, for **security, documentation and code quality**. It reads the project's own references first (specifications, architecture and decision records, README), examines the scope area by area against every sub-theme, and writes a Markdown report in `audits/` with evidenced findings, ranked by priority, each classified as a **gap** against the references, a **choice to revisit**, or a finding **outside the references**. Its aim is more useful findings than a plain "audit this repository" prompt.
 
 > **Status: version 3 in development on the `v3` branch.** `main` keeps version 2 until version 3 beats it on real repositories. [docs/VISION.md](docs/VISION.md) says what version 3 is for and how it is evaluated.
 

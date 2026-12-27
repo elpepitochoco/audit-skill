@@ -32,7 +32,7 @@ Users: the author on his own projects first, other people next. Installing and r
 
 Every part of the skill must serve one of these four. Anything else is out of the core.
 
-1. **Systematic coverage.** The agent walks each theme sub-theme by sub-theme across the scope, instead of one global pass. This is what produces more findings.
+1. **Systematic coverage.** The agent takes the scope area by area and looks for every sub-theme in each, instead of one global pass. This is what produces more findings.
 2. **The project's own references, read first.** The CDC, specifications, architecture documents and recorded decisions are read before examining. Each finding is then classified, and none is filtered out:
    - **Gap**: the code or documentation does not do what the references say.
    - **Choice to revisit**: conforming to the references, but risky. Listed separately, not counted with the gaps.
@@ -49,7 +49,7 @@ Every part of the skill must serve one of these four. Anything else is out of th
 
 ## Themes
 
-The core grid, generic examples only. Each sub-theme is walked explicitly.
+The core grid, generic examples only. Each sub-theme is looked for in every area.
 
 | Theme | Sub-themes |
 | --- | --- |

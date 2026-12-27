@@ -42,16 +42,17 @@ With Node.js 18.14+, run `node <skill-dir>/scripts/scan.cjs [--exclude=<path-pre
 
 If gitleaks, osv-scanner or semgrep is installed, you may run it in a read-only form and treat its output as leads. Never send the project's content over the network without the user's consent.
 
-## 5. Walk the grid
+## 5. Examine area by area
 
-This is where findings come from. For each theme in scope, take each sub-theme of [references/criteria.md](references/criteria.md) in turn and look for it **across the whole scope**, not only where the first example sits:
+This is where findings come from. Split the scope into areas (modules, services, documents, configuration) and take them one at a time, the riskiest first: entry points, authentication, data writes, deployment.
 
-- List the areas of the target first (modules, services, entry points, documents, configuration) and visit each one for each sub-theme that applies.
+- Read an area once, looking for **every sub-theme** of [references/criteria.md](references/criteria.md) in scope at the same time, and note its candidates before moving on. Follow callers, consumers and tests into other areas when a candidate needs it.
+- After the last area, make one pass for what no single area shows: rules duplicated or applied differently between areas, boundaries crossed, and sub-themes not examined yet.
 - Compare each requirement noted in step 3 with what the code and documentation actually do. Documented commands, paths, options and procedures are checked against the repository.
 - Keep every candidate. Several instances of one cause make one finding; different causes make different findings.
 - Before running any command of the target (tests, linters, builds), read it and its configuration. Run it only if it writes nothing outside a temporary copy, needs no credentials and no network. Otherwise read instead, and say so in Coverage.
 
-When the scope is too large to read entirely, read in full the parts that carry the most risk (entry points, authentication, data writes, deployment, the README) and sample the rest, and say so in Coverage.
+When the scope is too large to read entirely, read the riskiest areas and the README in full, and in **every other area** read some ordinary implementation files in full. Say in Coverage what was sampled.
 
 ## 6. Qualify each finding
 
