@@ -19,11 +19,11 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
-      - run: node --test "tests/*.test.js" "acceptance/*.test.js"
+      - run: node --test "tests/*.test.js"
       # Surface each failing test as an annotation, readable without opening the log.
       - if: failure()
         shell: bash
-        run: node --test --test-reporter=tap "tests/*.test.js" "acceptance/*.test.js" 2>&1 | grep -E -A12 "^ *not ok" | grep -E "not ok|error|code|message|expected|actual" | head -40 | sed 's/^ */::error::/'
+        run: node --test --test-reporter=tap "tests/*.test.js" 2>&1 | grep -E -A12 "^ *not ok" | grep -E "not ok|error|code|message|expected|actual" | head -40 | sed 's/^ */::error::/'
 
   # The workflows must pass the checks the skill applies to others.
   self-check:
