@@ -10,20 +10,20 @@ State on 2026-12-27, for whoever takes over. Delete this file when version 3 is 
 
 | Success criterion | State |
 | --- | --- |
-| More useful findings than a plain prompt | More findings, yes. Useful: the owner has not rated any. |
-| No more noise | Unknown. More than half of the 87 findings are Low. |
-| Comparable cost | About twice the plain prompt. The owner has not set the limit. |
-| Two or three real repositories | One done. |
+| More useful findings than a plain prompt | Likely: about 2 to 3 times more on both repositories, from samples of 10 rated by Claude. |
+| No more noise | Likely: 1 useless finding in 20 against 3 in 20, but more so-so ones. |
+| Extra cost justified by the findings | No fixed limit (owner, 2026-12-27). Twice the price with Claude and Sonnet subagents, about 8 times the tokens with Codex. |
+| Two or three real repositories | Two done, with a different tool on each. |
 | Better than version 2 | Not compared in this round. |
 
 ## What to do next
 
-The owner asked to stop running tests on 2026-12-27. **Ask before any new run**: each one uses paid quota.
+On 2026-12-27 the owner let Claude rate the findings and run Codex tests, and warned that the quota is short. The two runs that followed used about 35% of a five-hour Codex window. **Keep runs few and check the quota first.**
 
-1. **Have the owner rate findings.** Mix 10 findings from the plain prompt and 10 from the Sonnet run, without saying where each comes from. The owner marks each one useful, so-so or useless.
-2. **Agree on the cost limit** with the owner: twice the plain prompt was suggested, not decided.
+1. **Reduce the cost of low mode.** Reading is where it goes: three subagents used three quarters of the uncached input on the second repository. Try fewer subagents or a cheaper model for them.
+2. **Do not look for a cost limit**: the owner wants none, as long as the skill finds clearly more than a plain prompt.
 3. **Decide how to recommend a cheaper model for subagents.** The skill does not mention it: the test set it from outside with `CLAUDE_CODE_SUBAGENT_MODEL`. The skill must stay independent of any one tool.
-4. **Repeat on a second repository**, plain prompt against low mode, then version 2 as VISION.md asks.
+4. **Compare with version 2**, as VISION.md asks. The owner may also check a few of Claude's ratings.
 5. **Run high mode once**, only if the owner wants more depth than low mode gives.
 6. If the criterion is met, open a pull request to `v3`, then follow step 6 of the plan in VISION.md.
 
@@ -35,7 +35,7 @@ Ideas already accepted by the owner, each to be tested separately: a repository 
 - **Do not create a separate documentation group.** It reads the code a second time.
 - **Do not judge a version by its number of findings.** The 83-finding run missed a serious defect that the 26-finding run found.
 - **Do not add a rule for a finding that one run missed.** VISION.md forbids it, and it would spoil the comparison.
-- **Do not trust Codex's token counts for subagent runs.** They probably leave the subagents out.
+- **Do not trust Codex's token counts for subagent runs.** They leave the subagents out: add the session log of each one.
 
 ## Rules
 

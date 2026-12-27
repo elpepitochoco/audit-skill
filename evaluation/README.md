@@ -1,6 +1,6 @@
 # Evaluation protocol
 
-The skill is judged on real repositories against a plain prompt, not on planted defects. The question is the one in [docs/VISION.md](../docs/VISION.md): does it bring back more useful findings, with no more noise, at a comparable cost?
+The skill is judged on real repositories against a plain prompt, not on planted defects. The question is the one in [docs/VISION.md](../docs/VISION.md): does it bring back more useful findings, with no more noise, and enough of them to justify any extra cost?
 
 ## Contenders
 

@@ -2,6 +2,38 @@
 
 See the [evaluation protocol](README.md). Each section describes its scope and deviations from the protocol.
 
+## 2026-12-27 — Second repository with Codex, full token count
+
+On a second private repository (305 tracked files), **low mode reported 43 findings against 12 for the plain prompt, for about eight times the tokens**. The skill found more serious defects, but the cost is not comparable with this tool and model.
+
+Same commit, Codex CLI 0.177.1, `gpt-6.3-astra` at medium effort, user configuration ignored, all three themes, no network and no execution of the target. A five-minute budget was requested. One run each. Version 2 was omitted.
+
+| Method | Findings | Seconds | Uncached input tokens | Cached input tokens | Output tokens |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Plain prompt | 12 | 157 | 39,974 | 527,536 | 4,402 |
+| Low mode, lead agent | 43 | 352 | 85,664 | 1,579,113 | 11,603 |
+| Low mode, lead and 3 subagents | 43 | 352 | 333,769 | 4,012,287 | 27,425 |
+
+- **Token counts**: `codex exec` reports the lead agent only. The full count adds the session log of each subagent. The Codex table further down was probably understated in the same way.
+- **Overlap**, matched by hand: 11 of the plain prompt's 12 findings are in the skill's report, some only in part.
+- **Misses**: the plain prompt missed six of the skill's eight High findings, including two access or attribution defects checked in the code. All eight High findings held when compared with the code.
+- **Format**: the report passed the checker. It was written outside the target because the prompt said "read-only".
+
+## 2026-12-27 — Usefulness of a sample
+
+Ten findings per report were drawn at random, compared with the code and rated by Claude at the owner's request. **These are not the owner's ratings.** The first repository was rated before opening the key, although the report formats give the source away. The second was not rated blind.
+
+| Repository | Report | Useful | So-so | Useless |
+| --- | --- | ---: | ---: | ---: |
+| First | Plain prompt (26 findings) | 6 | 2 | 2 |
+| First | Low mode, Sonnet subagents (87) | 6 | 4 | 0 |
+| Second | Plain prompt (12) | 7 | 2 | 1 |
+| Second | Low mode, Codex (43) | 4 | 5 | 1 |
+
+- **No sampled finding was contradicted by the code.** Useless ones were a documented choice reported as a defect, unfinished work and refactoring nobody would schedule.
+- **Noise**: 1 useless finding in 20 for the skill, 3 in 20 for the plain prompt. The skill has more so-so findings, 9 against 4, mostly Low.
+- **Useful findings**: applying these shares to whole reports gives about 52 against 16 on the first repository and 17 against 8 on the second. With ten findings per report, this is an order of magnitude.
+
 ## 2026-12-27 — Claude: plain prompt against three subagent setups
 
 On one private repository, **low mode with Sonnet subagents reported 87 findings for $7.79**, against 26 for $3.99 with the plain prompt: 3.3 times the findings for twice the cost. The success criterion is not met yet: usefulness and noise are unmeasured, and only one repository was tried.

@@ -68,7 +68,7 @@ They are removed from the `v3` branch, not deleted: they stay on `main`, and on 
 
 ## Success criterion
 
-On two or three real repositories, the skill brings back **more findings than a plain prompt, with no more noise, at a comparable cost**. Noise means a finding the repository owner would not act on, including a documented choice reported as a gap.
+On two or three real repositories, the skill brings back **more useful findings than a plain prompt, with no more noise**. There is no fixed cost limit (owner's decision, 2026-12-27): a higher cost is acceptable when it brings clearly more useful findings, never when it brings fewer, as version 2 did. Noise means a finding the repository owner would not act on, including a documented choice reported as a gap.
 
 Protocol, before each release:
 
